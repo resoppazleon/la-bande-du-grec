@@ -1,0 +1,36 @@
+// Rendu commun (volumes, lumière, décors) et vrais bruitages.
+{
+const T2=Math.PI*2,lim=(v,a,b)=>v<a?a:v>b?b:v;
+// ---------- Couleurs et volumes ----------
+const hex=c=>{c=c.slice(1);if(c.length===3)c=[...c].map(x=>x+x).join('');return[0,2,4].map(i=>parseInt(c.substr(i,2),16))};
+const ton=window.ton=(c,k)=>'rgb('+hex(c).map(v=>Math.round(k>0?v+(255-v)*k:v*(1+k))).join()+')';
+let K=new Map();
+const sprite=(g,cle,w,h,f)=>{const m=g.getTransform(),e=lim(Math.ceil(Math.hypot(m.a,m.b)*2)/2,1,4),c=cle+'|'+e;let s=K.get(c);if(!s){if(K.size>500)K=new Map();s=document.createElement('canvas');s.width=Math.ceil(w*e);s.height=Math.ceil(h*e);const x=s.getContext('2d');x.scale(e,e);x.lineJoin=x.lineCap='round';f(x);s.w=s.width/e;s.h=s.height/e;K.set(c,s)}return s};
+// boule brillante
+window.bille=(g,c,x,y,r)=>{const s=sprite(g,'b'+c,92,92,q=>{q.translate(46,46);q.fillStyle='#120d1f';q.beginPath();q.arc(0,0,45,0,T2);q.fill();let d=q.createRadialGradient(-13,-17,3,0,0,42);d.addColorStop(0,ton(c,.6));d.addColorStop(.4,c);d.addColorStop(1,ton(c,-.45));q.fillStyle=d;q.beginPath();q.arc(0,0,39,0,T2);q.fill();q.strokeStyle='#ffffff40';q.lineWidth=4;q.beginPath();q.arc(0,0,34,.5,2.3);q.stroke();d=q.createLinearGradient(0,-34,0,-6);d.addColorStop(0,'#ffffffd8');d.addColorStop(1,'#ffffff08');q.fillStyle=d;q.beginPath();q.ellipse(-4,-20,23,13,-.12,0,T2);q.fill()}),k=r/42;g.drawImage(s,x-s.w*k/2,y-s.h*k/2,s.w*k,s.h*k)};
+// bloc en relief
+window.plaque=(g,c,x,y,w,h,r=12,ep=5)=>{w=Math.round(w);h=Math.round(h);const s=sprite(g,'p'+[c,w,h,r,ep],w+8,h+8,q=>{q.translate(4,4);const f=(col,a,b,l,m,z)=>{q.fillStyle=col;q.beginPath();q.roundRect(a,b,l,m,Math.max(0,z));q.fill()};f('#120d1f',-3,-3,w+6,h+6,r+3);f(ton(c,-.42),0,0,w,h,r);const d=q.createLinearGradient(0,0,0,h-ep);d.addColorStop(0,ton(c,.32));d.addColorStop(.5,c);d.addColorStop(1,ton(c,-.16));f(d,0,0,w,h-ep,r);const e=q.createLinearGradient(0,0,0,h*.5);e.addColorStop(0,'#ffffff70');e.addColorStop(1,'#ffffff10');f(e,3,2.5,w-6,Math.max(3,(h-ep)*.38),r-3)});g.drawImage(s,x-4,y-4,s.w,s.h)};
+// ombre et lumière posées sur un dessin déjà fait
+window.relief=(c,force=1)=>{const w=c.width,h=c.height,k=document.createElement('canvas');k.width=w;k.height=h;k.getContext('2d').drawImage(c,0,0);const x=c.getContext('2d');x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='overlay';const d=x.createLinearGradient(w*.15,0,w*.8,h);d.addColorStop(0,'rgba(255,255,255,'+.62*force+')');d.addColorStop(.45,'rgba(255,255,255,0)');d.addColorStop(1,'rgba(20,0,50,'+.62*force+')');x.fillStyle=d;x.fillRect(0,0,w,h);x.globalCompositeOperation='destination-in';x.drawImage(k,0,0);x.restore();return c};
+if(window.D)for(const k in window.D)relief(window.D[k]);
+window.ombreSol=(g,x,y,r)=>{const s=sprite(g,'o',100,40,q=>{q.translate(50,20);q.scale(1,.4);const d=q.createRadialGradient(0,0,4,0,0,50);d.addColorStop(0,'#08122a90');d.addColorStop(.6,'#08122a55');d.addColorStop(1,'#08122a00');q.fillStyle=d;q.fillRect(-50,-50,100,100)});g.drawImage(s,x-r,y-r*.4,r*2,r*.8)};
+
+// ---------- Décors ----------
+// repère : [hauteur dans l'image, hauteur dans le jeu] pour poser le sol au bon endroit
+const DEC={"duel":[0.775,503,0],"neige":[0,0,0],"penalty":[0.6,352,0],"course":[0,0,0],"rythme":[0,0,0.25],"quiz":[0,0,0.2],"echecs":[0,0,0.15],"puissance4":[0,0,0.2],"saut":[0,0,0],"commande":[0.72,330,0.1],"briques":[0,0,0.15],"navale":[0,0,0.25],"mot":[0,0,0.35],"reflexe":[0,0,0.25],"paires":[0,0,0.25],"glace":[0,0,0.15],"serpent":[0,0,0.25],"dessin":[0,0,0.2],"luge":[0,0,0]},imgs={};
+window.Decor={id:null,DEC,va(id){this.id=id;if(id in DEC&&!imgs[id]){const i=imgs[id]=new Image();i.src='img/d_'+id+'.webp'}},get im(){const i=imgs[this.id];return i&&i.naturalWidth?i:null}};
+const plat=(g,v,a,b)=>{const q=g.createLinearGradient(0,v.y0,0,v.y1);q.addColorStop(0,a);q.addColorStop(1,b||a);g.fillStyle=q;g.fillRect(v.x0,v.y0,v.x1-v.x0,v.y1-v.y0)};
+window.fond=(g,v,a,b,voile)=>{const I=Decor.im;if(!I)return plat(g,v,a,b),false;const[iy,wy,vo]=DEC[Decor.id]||[],w=v.x1-v.x0,h=v.y1-v.y0,iw=I.naturalWidth,ih=I.naturalHeight;let s=Math.max(w/iw,h/ih),y;if(iy){s=Math.max(s,(wy-v.y0)/(iy*ih),(v.y1-wy)/((1-iy)*ih));y=wy-iy*ih*s}else y=v.y0+(h-ih*s)/2;g.imageSmoothingQuality='high';g.drawImage(I,(v.x0+v.x1)/2-iw*s/2,y,iw*s,ih*s);const k=voile??vo??0;if(k){g.globalAlpha=k;plat(g,v,a,b);g.globalAlpha=1}return true};
+// décor qui défile sans fin (une image sur deux en miroir pour cacher la couture)
+window.defile=(g,v,d,iy,wy)=>{const I=Decor.im;if(!I)return false;const s=Math.max((wy-v.y0)/(iy*I.naturalHeight),(v.y1-wy)/((1-iy)*I.naturalHeight))*1.01,w=I.naturalWidth*s,h=I.naturalHeight*s,y=wy-iy*h;for(let i=Math.floor((v.x0+d)/w);i*w-d<v.x1;i++){const x=i*w-d;if(i&1){g.save();g.translate(x+w,y);g.scale(-1,1);g.drawImage(I,0,0,w+1,h);g.restore()}else g.drawImage(I,x,y,w+1,h)}return true};
+// lumière douce sur toute l'image
+let vig=null;window.lumiere=(g,W,H)=>{if(!vig||vig.width!==(W>>3)||vig.height!==(H>>3)){vig=document.createElement('canvas');vig.width=Math.max(1,W>>3);vig.height=Math.max(1,H>>3);const x=vig.getContext('2d'),r=Math.hypot(vig.width,vig.height)/2,d=x.createRadialGradient(vig.width/2,vig.height*.45,r*.5,vig.width/2,vig.height/2,r);d.addColorStop(0,'#05081800');d.addColorStop(1,'#05081850');x.fillStyle=d;x.fillRect(0,0,vig.width,vig.height)}g.setTransform(1,0,0,1,0,0);g.drawImage(vig,0,0,W,H)};
+
+// ---------- Vrais bruitages (enregistrements libres de droits, voir LISEZMOI) ----------
+const SON={"epee":[0.1,0.5],"lame":[0.75,0.429],"fer":[1.329,0.7],"coup1":[2.179,0.343],"coup2":[2.672,0.329],"coup3":[3.151,0.425],"gros":[3.726,0.9],"bravo":[4.776,3.6],"stade":[8.526,3.2],"oh":[11.876,1.8],"cloche":[13.826,1.6],"caisse":[15.576,1.5],"jeton":[17.226,0.5],"bois":[17.876,0.22],"marteau":[18.246,0.6],"carte":[18.996,0.4],"croque":[19.546,0.7],"mache":[20.396,0.6],"avale":[21.146,0.5],"neige":[21.796,0.4],"glace":[22.346,0.7],"brise":[23.196,1.2],"verre":[24.546,1.1],"plouf":[25.796,0.863],"boum":[26.808,1.8],"ballon":[28.758,0.4],"glisse":[29.308,0.8],"chute":[30.258,0.8],"bouchon":[31.208,0.4],"grelots":[31.758,1.6],"touche":[33.508,0.15],"gifle":[33.808,0.4],"souffle":[34.358,0.5],"choc":[35.008,0.6]};
+let buf=null,charge=null,ctx=null,sortie=null;const dern={};
+const prend=()=>{if(window.audio)return audio();if(!ctx)try{ctx=new(window.AudioContext||webkitAudioContext)()}catch(e){}if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});return ctx};
+const prepare=()=>{const a=prend();if(!a||charge)return;sortie=a.createDynamicsCompressor();const v=a.createGain();v.gain.value=.9;sortie.connect(v).connect(a.destination);charge=fetch('son/bruits.mp3?3').then(r=>r.arrayBuffer()).then(b=>new Promise((r,j)=>a.decodeAudioData(b,r,j))).then(b=>buf=b).catch(()=>{charge=null})};
+for(const n of['pointerup','keydown'])addEventListener(n,prepare,{capture:true});
+window.Bruit=(n,v=1,r=1,ecart=45)=>{if(window.MUET&&MUET())return;const s=SON[n];if(!s||!buf)return;const a=prend();if(!a||a.state!=='running')return;const t=performance.now();if(t-(dern[n]||-1e9)<ecart)return;dern[n]=t;const q=a.createBufferSource(),k=a.createGain();q.buffer=buf;q.playbackRate.value=r;k.gain.value=v;q.connect(k).connect(sortie);q.start(0,s[0],s[1])};
+}
