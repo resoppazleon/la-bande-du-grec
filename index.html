@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>La Bande du Grec</title>
-<meta name="claude:search" content="Collection de treize mini-jeux de Noël en français, dans un style dessin animé à gros contours : survie, bataille de neige, rythme, échecs, puissance 4, dessin à deviner, penalties, course, serpent, paires. On choisit un héros et on joue seul ou entre amis, au doigt ou au clavier.">
-<meta name="description" content="13 mini-jeux avec la bande : survie, échecs, rythme, bataille de neige, dessin… seul ou en ligne avec tes potes, sur téléphone et PC, sans rien installer.">
+<meta name="claude:search" content="Collection de dix-neuf mini-jeux de Noël en français, dans un style dessin animé à gros contours : survie, bataille de neige, rythme, échecs, puissance 4, dessin à deviner, penalties, course, serpent, paires. On choisit un héros et on joue seul ou entre amis, au doigt ou au clavier.">
+<meta name="description" content="19 mini-jeux avec la bande : survie, échecs, rythme, bataille de neige, luge, quiz, dessin… seul ou en ligne avec tes potes, sur téléphone et PC, sans rien installer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#12263f">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="img/resop.webp">
+<link rel="icon" href="img/icone-192.png"><link rel="apple-touch-icon" href="img/icone-192.png"><link rel="manifest" href="manifest.json">
+<meta property="og:type" content="website"><meta property="og:title" content="La Bande du Grec : 19 mini-jeux entre potes"><meta property="og:description" content="Survie, bataille de neige, luge, échecs, quiz, dessin… Joue seul ou en ligne avec tes potes, sur téléphone et PC. Rien à installer.">
+<meta property="og:url" content="https://resoppazleon.github.io/la-bande-du-grec/"><meta property="og:image" content="https://resoppazleon.github.io/la-bande-du-grec/img/partage.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,7 +18,7 @@
   <div id="affiche"><h1>LA BANDE <b>DU GREC</b></h1></div>
   <div class="large">
     <div id="haut"><button id="profil" aria-label="Changer de pseudo ou de héros"><img alt=""><span><b></b><small>Changer de héros</small></span></button><button id="versligne" class="btn">JOUER AVEC MES POTES</button></div>
-    <h2>Choisis ton jeu</h2>
+    <div class="titregrille"><h2>Choisis ton jeu</h2><span id="medailles"></span></div>
     <div id="grille" class="grille"></div>
     <p class="pied">Un cadeau de Noël de la chaîne à ses abonnés. Les musiques sont celles de la chaîne.</p>
   </div>
@@ -38,10 +40,10 @@
 <main id="salon" class="ecran">
   <div class="large">
     <button class="lien" id="quittesalon">‹ Quitter le salon</button>
-    <div id="invite"><div><small>Code du salon</small><b id="lecode"></b></div><button class="btn b2" id="copielien">Copier le lien d'invitation</button></div>
+    <div id="invite"><div><small>Code du salon</small><b id="lecode"></b></div><button class="btn" id="partage" style="display:none">Partager</button><button class="btn b2" id="copielien">Copier le lien d'invitation</button></div>
     <p id="etatsalon" class="info"></p>
     <div id="joueurs"></div>
-    <div id="deuxcol"><div><h2 id="quoi"></h2><div id="grillesalon" class="grille petite"></div></div><div id="placechat"></div></div>
+    <div id="deuxcol"><div><h2 id="quoi"></h2><button class="btn" id="btournoi" style="display:none">LANCER UN TOURNOI</button><div id="grillesalon" class="grille petite"></div></div><div id="placechat"></div></div>
   </div>
 </main>
 
@@ -54,6 +56,6 @@
 <div id="voile"><div id="fenetre" role="dialog" aria-modal="true"></div></div>
 <script src="js/dessins.js"></script><script src="js/notes.js"></script><script src="js/echecs-moteur.js"></script><script src="js/reseau.js"></script>
 <script>window.JEUX={}</script>
-<script src="js/jeux-arcade.js"></script><script src="js/jeux-table.js"></script><script src="js/jeux-potes.js"></script><script src="js/noyau.js"></script>
+<script src="js/jeux-arcade.js"></script><script src="js/jeux-table.js"></script><script src="js/jeux-potes.js"></script><script src="js/jeux-plus.js"></script><script src="js/noyau.js"></script>
 </body>
 </html>

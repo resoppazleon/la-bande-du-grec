@@ -26,8 +26,11 @@ class Relais{
  publie(s,d){if(this.pret)this.env(paquet(48,chaine(s),d))}
 }
 const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('')+Date.now().toString(36).slice(-4);
-let relais=null,cle=null,sujet=null,seq=0,etat={},pairs=new Map(),prevu=0,dernier=0,bat=0,envoi=Promise.resolve(),recu=Promise.resolve(),salonsVus=new Map(),gen=0;
-const N={moi:id(),code:null,sur:{},get pairs(){return pairs},get etat(){return etat},
+// même joueur après une recharge de la page (mais pas dans un onglet dupliqué)
+let garde0=null;try{garde0=sessionStorage.getItem('bdg_id');sessionStorage.removeItem('bdg_id')}catch(e){}
+const vusIv=new Set();
+let relais=null,cle=null,sujet=null,seq=Date.now(),etat={},pairs=new Map(),prevu=0,dernier=0,bat=0,envoi=Promise.resolve(),recu=Promise.resolve(),salonsVus=new Map(),gen=0;
+const N={moi:/^[a-z0-9]{6,16}$/.test(garde0||'')?garde0:id(),code:null,sur:{},get pairs(){return pairs},get etat(){return etat},
  get connecte(){return !!relais&&relais.some(r=>r.pret)},
  demarre(){if(relais){relais.forEach(r=>r.reveille());return}relais=RELAIS.map(u=>new Relais(u,arrive,()=>{dis('lien');if(N.code)N.publie({})}))},
  nouveauCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>A[b%23]).join('')},
@@ -46,6 +49,7 @@ function envoie(t,d){const s=sujet,k=cle,m=enc.encode(JSON.stringify({q:++seq,t,
 function arrive(s,b){
  if(s.startsWith(RAC+'l/')){try{const d=JSON.parse(dec.decode(b)),c=s.slice(RAC.length+2);if(/^[A-Z]{5}$/.test(c)){if(d.fin)salonsVus.delete(c);else salonsVus.set(c,{code:c,chef:String(d.chef||'').slice(0,14),h:String(d.h||''),n:+d.n||1,jeu:String(d.jeu||''),vu:Date.now()});dis('salons')}}catch(e){}return}
  if(!N.code||!s.startsWith(sujet))return;const de=s.slice(sujet.length),k=cle,g=gen;if(de===N.moi||!/^[a-z0-9]{6,16}$/.test(de))return;
+ const iv0=String.fromCharCode(...b.subarray(0,12));if(vusIv.has(iv0))return;vusIv.add(iv0);if(vusIv.size>1500)vusIv.delete(vusIv.values().next().value);
  recu=recu.then(async()=>{let m;try{m=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))))}catch(e){return}
   if(g!==gen||!N.code)return;let p=pairs.get(de);
   if(m.t==='x'){if(p){pairs.delete(de);dis('pairs');dis('parti',de,p.etat)}return}
@@ -53,8 +57,10 @@ function arrive(s,b){
   p.vu=Date.now();
   if(m.t==='e'){if(m.q<=p.q||!m.d||typeof m.d!=='object')return;p.q=m.q;const neuf=!p.etat.n;p.etat=m.d;dis('pairs',neuf?de:null)}
   else if(m.t==='m'){if(p.vus.has(m.q))return;p.vus.add(m.q);if(p.vus.size>300)p.vus.delete(p.vus.values().next().value);dis('evt',m.d.t,m.d.d,de)}})}
-function menage(){const t=Date.now();for(const[k,p]of pairs)if(t-p.vu>13000){pairs.delete(k);dis('pairs');dis('parti',k,p.etat)}}
+function menage(){const t=Date.now();for(const[k,p]of pairs)if(t-p.vu>20000){pairs.delete(k);dis('pairs');dis('parti',k,p.etat)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&relais){relais.forEach(r=>r.reveille());if(N.code)N.publie({})}});
-addEventListener('pagehide',()=>{if(N.code)try{envoie('x',0)}catch(e){}});
-window.Net=N;
+addEventListener('pagehide',()=>{try{sessionStorage.setItem('bdg_id',N.moi)}catch(e){}if(N.code)try{envoie('x',0)}catch(e){}});
+addEventListener('pageshow',()=>{try{sessionStorage.removeItem('bdg_id')}catch(e){}if(relais){relais.forEach(r=>r.reveille());if(N.code)N.publie({})}});
+addEventListener('online',()=>{if(relais)relais.forEach(r=>r.reveille())});
+N._relais=()=>relais;window.Net=N;
 })();
