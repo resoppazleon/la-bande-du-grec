@@ -16,19 +16,23 @@ form{display:flex;gap:10px;flex-wrap:wrap}form input{flex:1 1 260px;background:#
 #regle{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:9px;background:#0b2440}
 #regle button{min-width:44px;min-height:44px;padding:6px 12px;border-radius:10px;border:3px solid #111;background:#1d4a80;font-weight:700}#regle button.on{background:#e2231a}#plein{margin-left:auto}
 #cadre.grand{position:fixed;inset:0;height:100dvh;z-index:9;border:0;border-radius:0;margin:0}#cadre.grand #ecran,#cadre:fullscreen #ecran{flex:1;min-height:0;aspect-ratio:auto}#cadre:fullscreen{border:0;border-radius:0}
-</style></head><body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="net" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation=".7" result="b"/><feComposite id="force" in="SourceGraphic" in2="b" operator="arithmetic" k1="0" k2="2" k3="-1" k4="0"/></filter></svg>
+#ext{margin-top:26px}#ext ol{padding-left:22px}#ext li{margin:10px 0}#ext a.btn{display:inline-block}code{background:#0008;padding:3px 8px;border-radius:6px;user-select:all}#copie{font-size:15px;padding:6px 12px}</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="net" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur id="flou" in="SourceGraphic" stdDeviation=".8" result="b"/><feComposite id="force" in="SourceGraphic" in2="b" operator="arithmetic" k1="0" k2="2" k3="-1" k4="0" result="s"/><feMorphology id="mini" in="SourceGraphic" operator="erode" radius="1" result="mn"/><feMorphology id="maxi" in="SourceGraphic" operator="dilate" radius="1" result="mx"/><feBlend in="s" in2="mn" mode="lighten" result="h"/><feBlend in="h" in2="mx" mode="darken"/></filter></svg>
 <main><a href="./">‹ Les mini-jeux</a><h1>VIDÉOS <b>PLUS NETTES</b></h1>
 <form id="f"><input id="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien YouTube ici" aria-label="Lien de la vidéo"><button class="btn">REGARDER</button></form>
 <p id="msg" aria-live="polite"></p>
-<div id="cadre"><div id="ecran"></div><div id="regle"><span>Netteté</span></div></div>
+<div id="cadre"><div id="ecran"></div><div id="regle"><span>Sans liseré fort</span></div></div>
 <p style="margin-top:14px"><label class="btn b2" for="fichier">Ou choisir une vidéo de mon appareil</label><input type="file" id="fichier" accept="video/*"></p>
-<p class="petit">Ta vidéo reste sur ton appareil, elle n'est envoyée nulle part.</p></main>
+<p class="petit">Ta vidéo reste sur ton appareil, elle n'est envoyée nulle part.</p>
+<section class="boite" id="ext"><h2>L'extension pour ton PC</h2><p>Elle rend nettes les vidéos de tous les sites, directement dans ton navigateur (Chrome, Edge, Brave, Opera).</p>
+<p style="margin:14px 0"><a class="btn" href="extension/nettete-anime.zip" download>TÉLÉCHARGER L'EXTENSION</a></p>
+<ol><li>Clique sur le bouton rouge. Laisse le fichier zippé.</li><li>Ouvre un onglet, colle <code>chrome://extensions</code> en haut et valide. <button class="btn b2" id="copie">Copier l'adresse</button></li><li>Active « Mode développeur » en haut à droite.</li><li>Glisse le fichier téléchargé au milieu de cette page. C'est installé.</li></ol>
+<p class="petit">Si glisser ne marche pas : clic droit sur le fichier, « Extraire tout », puis « Charger l'extension non empaquetée » et choisis le dossier. Sur téléphone, utilise le lecteur en haut de cette page.</p></section></main>
 <script>
 const $=s=>document.querySelector(s),F=[0,.8,1.4,2.2,3.4,5];let niv=3,url=null;
 try{const n=localStorage.getItem('nettete_niveau');if(n!==null&&F[n]!==undefined)niv=+n}catch(e){}
 const dit=t=>$('#msg').textContent=t;
-function regle(n){niv=n;const k=.4+F[n]*.9;$('#force').setAttribute('k2',1+k);$('#force').setAttribute('k3',-k);const e=$('#ecran').firstChild;if(e){e.style.filter='none';void e.offsetWidth;e.style.filter=n?'url(#net)':'none'}
+function regle(n){niv=n;const k=2.2*F[n],d=Math.max(1,devicePixelRatio||1);$('#flou').setAttribute('stdDeviation',.8/d);$('#mini').setAttribute('radius',1/d);$('#maxi').setAttribute('radius',1/d);$('#force').setAttribute('k2',1+k);$('#force').setAttribute('k3',-k);const e=$('#ecran').firstChild;if(e){e.style.filter='none';void e.offsetWidth;e.style.filter=n?'url(#net)':'none'}
  document.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));try{localStorage.setItem('nettete_niveau',n)}catch(e){}}
 ['Coupé',1,2,3,4,5].forEach((t,n)=>{const b=document.createElement('button');b.textContent=t;b.dataset.n=n;b.onclick=()=>regle(n);$('#regle').append(b)});
 const p=document.createElement('button');p.id='plein';p.textContent='Plein écran';$('#regle').append(p);
@@ -47,5 +51,6 @@ function ouvre(t){t=t.trim();if(!t)return dit("Colle d'abord un lien.");let u;tr
  dit('Ça marche avec un lien de vidéo YouTube ou Dailymotion. Vérifie ton lien.')}
 $('#f').onsubmit=e=>{e.preventDefault();$('#lien').blur();ouvre($('#lien').value)};
 $('#fichier').onchange=e=>{const f=e.target.files[0];if(f){const n=URL.createObjectURL(f);if(url)URL.revokeObjectURL(url);url=n;film(n)}};
+$('#copie').onclick=async e=>{try{await navigator.clipboard.writeText('chrome://extensions');e.target.textContent='Copié !'}catch(x){e.target.textContent='Copie-la à la main'}};
 regle(niv);const v=new URLSearchParams(location.search).get('v');if(v){$('#lien').value='https://youtu.be/'+v;ouvre($('#lien').value)}
 </script></body></html>
