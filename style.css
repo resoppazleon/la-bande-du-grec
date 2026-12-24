@@ -79,3 +79,4 @@ input{background:#fff;color:#141a24;border:4px solid #111;border-radius:12px;pad
 .carte canvas{transition:transform .25s}
 @media(hover:hover){.carte:hover{transform:translateY(-4px) scale(1.02)}.carte:hover canvas{transform:scale(1.06)}}
 @media(prefers-reduced-motion:reduce){.carte,.carte canvas{transition:none}}
+a.btn{text-decoration:none;text-align:center}#haut a.btn{flex:0 1 auto;font-size:19px}

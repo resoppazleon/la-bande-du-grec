@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vidéos plus nettes - La Bande du Grec</title>
+<meta name="description" content="Colle un lien YouTube et regarde la vidéo plus nette, sur téléphone et PC. Rien à installer.">
+<meta property="og:title" content="Vidéos plus nettes"><meta property="og:description" content="Colle un lien YouTube, la vidéo devient plus nette. Rien à installer."><meta property="og:image" content="https://resoppazleon.github.io/la-bande-du-grec/img/partage.jpg">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="img/icone-192.png"><link rel="stylesheet" href="style.css?4">
+<style>
+html,body{height:auto;min-height:100%;overflow:auto;background:#1a1450}html{background:linear-gradient(#0d2a55,#1a1450) fixed}body{background:none}
+main{max-width:1060px;margin:auto;padding:14px 14px 50px}main>a{display:inline-block;color:#bfe0ff;padding:10px 0}
+h1{font-size:clamp(34px,8vw,64px);margin:6px 0 12px}h1 b{color:#ffd21f}
+form{display:flex;gap:10px;flex-wrap:wrap}form input{flex:1 1 260px;background:#fff;color:#111;border:4px solid #111;border-radius:14px;padding:12px 14px;font-size:17px}
+#msg{min-height:24px;margin:10px 0;color:#ffe28a}#fichier{display:none}label.btn{display:inline-block;cursor:pointer}
+#cadre{display:none;flex-direction:column;background:#000;border:5px solid #111;border-radius:16px;overflow:hidden;margin-top:6px}#cadre.on{display:flex}
+#ecran{aspect-ratio:16/9;width:100%;background:#000}#ecran iframe,#ecran video{width:100%;height:100%;border:0;display:block;object-fit:contain}
+#regle{display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding:9px;background:#0b2440}
+#regle button{min-width:44px;min-height:44px;padding:6px 12px;border-radius:10px;border:3px solid #111;background:#1d4a80;font-weight:700}#regle button.on{background:#e2231a}#plein{margin-left:auto}
+#cadre.grand{position:fixed;inset:0;height:100dvh;z-index:9;border:0;border-radius:0;margin:0}#cadre.grand #ecran,#cadre:fullscreen #ecran{flex:1;min-height:0;aspect-ratio:auto}#cadre:fullscreen{border:0;border-radius:0}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="net" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation=".7" result="b"/><feComposite id="force" in="SourceGraphic" in2="b" operator="arithmetic" k1="0" k2="2" k3="-1" k4="0"/></filter></svg>
+<main><a href="./">‹ Les mini-jeux</a><h1>VIDÉOS <b>PLUS NETTES</b></h1>
+<form id="f"><input id="lien" inputmode="url" autocomplete="off" placeholder="Colle un lien YouTube ici" aria-label="Lien de la vidéo"><button class="btn">REGARDER</button></form>
+<p id="msg" aria-live="polite"></p>
+<div id="cadre"><div id="ecran"></div><div id="regle"><span>Netteté</span></div></div>
+<p style="margin-top:14px"><label class="btn b2" for="fichier">Ou choisir une vidéo de mon appareil</label><input type="file" id="fichier" accept="video/*"></p>
+<p class="petit">Ta vidéo reste sur ton appareil, elle n'est envoyée nulle part.</p></main>
+<script>
+const $=s=>document.querySelector(s),F=[0,.8,1.4,2.2,3.4,5];let niv=3,url=null;
+try{const n=localStorage.getItem('nettete_niveau');if(n!==null&&F[n]!==undefined)niv=+n}catch(e){}
+const dit=t=>$('#msg').textContent=t;
+function regle(n){niv=n;const k=.4+F[n]*.9;$('#force').setAttribute('k2',1+k);$('#force').setAttribute('k3',-k);const e=$('#ecran').firstChild;if(e){e.style.filter='none';void e.offsetWidth;e.style.filter=n?'url(#net)':'none'}
+ document.querySelectorAll('[data-n]').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));try{localStorage.setItem('nettete_niveau',n)}catch(e){}}
+['Coupé',1,2,3,4,5].forEach((t,n)=>{const b=document.createElement('button');b.textContent=t;b.dataset.n=n;b.onclick=()=>regle(n);$('#regle').append(b)});
+const p=document.createElement('button');p.id='plein';p.textContent='Plein écran';$('#regle').append(p);
+const c=$('#cadre'),grand=o=>{c.classList.toggle('grand',o);p.textContent=o||document.fullscreenElement?'Quitter':'Plein écran'};
+p.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(c.classList.contains('grand'))grand(false);else if(c.requestFullscreen)c.requestFullscreen().catch(()=>grand(true));else grand(true)};
+document.onfullscreenchange=()=>grand(false);
+function montre(e){if(url&&e.src!==url){URL.revokeObjectURL(url);url=null}$('#ecran').replaceChildren(e);c.classList.add('on');regle(niv);dit('');c.scrollIntoView({block:'center'})}
+function cadre(src){const e=document.createElement('iframe');e.src=src;e.allow='autoplay; encrypted-media; picture-in-picture';e.referrerPolicy='strict-origin-when-cross-origin';e.title='Vidéo';montre(e)}
+function film(src){const e=document.createElement('video');e.src=src;e.controls=e.playsInline=e.autoplay=true;e.setAttribute('controlslist','nofullscreen');e.onerror=()=>dit("Cette vidéo ne peut pas être lue par ton navigateur.");montre(e)}
+function ouvre(t){t=t.trim();if(!t)return dit("Colle d'abord un lien.");let u;try{u=new URL(/^https?:/i.test(t)?t:'https://'+t)}catch(e){return dit("Ce lien n'est pas bon.")}
+ const h=u.hostname.replace(/^(www|m|music)\./,''),q=u.pathname.split('/').filter(Boolean);let id=null;
+ if(h==='youtu.be')id=q[0];else if(h==='youtube.com'||h==='youtube-nocookie.com')id=u.searchParams.get('v')||(/^(shorts|live|embed)$/.test(q[0])?q[1]:null);
+ if(id&&/^[\w-]{11}$/.test(id)){const s=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(u.searchParams.get('t')||''),d=s?(+s[1]||0)*3600+(+s[2]||0)*60+(+s[3]||0):0;return cadre('https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&playsinline=1&rel=0&fs=0'+(d?'&start='+d:''))}
+ if(h==='dailymotion.com'&&q[0]==='video'&&/^\w+$/.test(q[1]||''))return cadre('https://www.dailymotion.com/embed/video/'+q[1]);
+ if(/\.(mp4|webm|mov|m4v)$/i.test(u.pathname)&&u.protocol==='https:')return film(u.href);
+ dit('Ça marche avec un lien de vidéo YouTube ou Dailymotion. Vérifie ton lien.')}
+$('#f').onsubmit=e=>{e.preventDefault();$('#lien').blur();ouvre($('#lien').value)};
+$('#fichier').onchange=e=>{const f=e.target.files[0];if(f){const n=URL.createObjectURL(f);if(url)URL.revokeObjectURL(url);url=n;film(n)}};
+regle(niv);const v=new URLSearchParams(location.search).get('v');if(v){$('#lien').value='https://youtu.be/'+v;ouvre($('#lien').value)}
+</script></body></html>
