@@ -23,7 +23,7 @@ class Relais{
  sub(s){this.env(paquet(130,[0,1+(Math.random()*200|0)],chaine(s),[0]))}
  abonne(s){this.abos.add(s);if(this.pret)this.sub(s)}
  quitte(s){this.abos.delete(s);if(this.pret)this.env(paquet(162,[0,7],chaine(s)))}
- publie(s,d){if(this.pret)this.env(paquet(48,chaine(s),d))}
+ publie(s,d,retenu){if(!this.pret)return false;this.env(paquet(retenu?49:48,chaine(s),d));return true} // retenu : le relais garde le dernier message du sujet
 }
 const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('')+Date.now().toString(36).slice(-4);
 // même joueur après une recharge de la page (mais pas dans un onglet dupliqué)
@@ -33,9 +33,14 @@ let relais=null,cle=null,sujet=null,seq=Date.now(),etat={},pairs=new Map(),prevu
 const canaux=new Map(),vusZ=new Set();let enLigne=false;
 const N={moi:/^[a-z0-9]{6,16}$/.test(garde0||'')?garde0:id(),code:null,sur:{},get pairs(){return pairs},get etat(){return etat},
  get connecte(){return !!relais&&relais.some(r=>r.pret)},
- demarre(){if(relais){relais.forEach(r=>r.reveille());return}relais=RELAIS.map(u=>new Relais(u,arrive,()=>{dis('lien');if(N.code)N.publie({});if(N.connecte&&!enLigne)canaux.forEach(c=>setTimeout(c.pret,500));enLigne=N.connecte}))},
+ demarre(){if(relais){relais.forEach(r=>r.reveille());return}relais=RELAIS.map((u,i)=>new Relais(u,(s,b)=>arrive(s,b,i),()=>{dis('relais',i,!!(relais&&relais[i]&&relais[i].pret));dis('lien');if(N.code)N.publie({});if(N.connecte&&!enLigne)canaux.forEach(c=>setTimeout(c.pret,500));enLigne=N.connecte}))},
  ouvreCanal(s,recoit,pret){canaux.set(s,{recoit,pret});N.demarre();relais.forEach(r=>r.abonne(RAC+s+'+'));if(N.connecte)pret()},
  canal(s,o){if(!relais)return;const b=enc.encode(JSON.stringify({...o,z:++seq}));if(b.length<14000)relais.forEach(r=>r.publie(RAC+s+N.moi,b))},
+ // classement mondial (js/monde-scores.js) : petits messages gardés par les relais, sujet = RAC+'w/'+s
+ get prets(){return relais?relais.map(r=>r.pret):[]},
+ suisMonde(f){N.demarre();relais.forEach(r=>r.abonne(RAC+'w/'+f))},
+ laisseMonde(f){if(relais)relais.forEach(r=>r.quitte(RAC+'w/'+f))},
+ retient(s,d,i){return !!(relais&&relais[i]&&d.length<14000&&relais[i].publie(RAC+'w/'+s,d,true))},
  nouveauCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>A[b%23]).join('')},
  async rejoindre(code,debut){N.demarre();N.partir();const g=++gen;const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('bande-du-grec/'+code)));if(g!==gen)return;
   cle=await crypto.subtle.importKey('raw',h.slice(0,16),'AES-GCM',false,['encrypt','decrypt']);sujet=RAC+'s/'+Array.from(h.slice(16,28),b=>b.toString(16).padStart(2,'0')).join('')+'/';
@@ -49,7 +54,8 @@ const N={moi:/^[a-z0-9]{6,16}$/.test(garde0||'')?garde0:id(),code:null,sur:{},ge
 const dis=(k,...a)=>{const f=N.sur[k];if(f)try{f(...a)}catch(e){console.error(e)}};
 function envoie(t,d){const s=sujet,k=cle,m=enc.encode(JSON.stringify({q:++seq,t,d}));if(m.length>14000)return;
  envoi=envoi.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,m)),b=colle(iv,c);relais.forEach(r=>r.publie(s+N.moi,b))}).catch(()=>{})}
-function arrive(s,b){
+function arrive(s,b,i){
+ if(s.startsWith(RAC+'w/')){dis('monde',s.slice(RAC.length+2),b,i);return}
  if(s.startsWith(RAC+'l/')){try{const d=JSON.parse(dec.decode(b)),c=s.slice(RAC.length+2);if(/^[A-Z]{5}$/.test(c)){if(d.fin)salonsVus.delete(c);else salonsVus.set(c,{code:c,chef:String(d.chef||'').slice(0,14),h:String(d.h||''),n:+d.n||1,jeu:String(d.jeu||''),vu:Date.now()});dis('salons')}}catch(e){}return}
  for(const[c,f]of canaux)if(s.startsWith(RAC+c)){const de=s.slice(RAC.length+c.length);if(de===N.moi||!/^[a-z0-9]{6,16}$/.test(de))return;try{const o=JSON.parse(dec.decode(b)),z=de+o.z;if(vusZ.has(z))return;vusZ.add(z);if(vusZ.size>1500)vusZ.delete(vusZ.values().next().value);f.recoit(de,o)}catch(e){}return}
  if(!N.code||!s.startsWith(sujet))return;const de=s.slice(sujet.length),k=cle,g=gen;if(de===N.moi||!/^[a-z0-9]{6,16}$/.test(de))return;

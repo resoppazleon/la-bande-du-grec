@@ -24,7 +24,59 @@ window.fond=(g,v,a,b,voile)=>{const I=Decor.im;if(!I)return plat(g,v,a,b),false;
 // décor qui défile sans fin (une image sur deux en miroir pour cacher la couture)
 window.defile=(g,v,d,iy,wy)=>{const I=Decor.im;if(!I)return false;const s=Math.max((wy-v.y0)/(iy*I.naturalHeight),(v.y1-wy)/((1-iy)*I.naturalHeight))*1.01,w=I.naturalWidth*s,h=I.naturalHeight*s,y=wy-iy*h;for(let i=Math.floor((v.x0+d)/w);i*w-d<v.x1;i++){const x=i*w-d;if(i&1){g.save();g.translate(x+w,y);g.scale(-1,1);g.drawImage(I,0,0,w+1,h);g.restore()}else g.drawImage(I,x,y,w+1,h)}return true};
 // lumière douce sur toute l'image
-let vig=null;window.lumiere=(g,W,H)=>{if(!vig||vig.width!==(W>>3)||vig.height!==(H>>3)){vig=document.createElement('canvas');vig.width=Math.max(1,W>>3);vig.height=Math.max(1,H>>3);const x=vig.getContext('2d'),r=Math.hypot(vig.width,vig.height)/2,d=x.createRadialGradient(vig.width/2,vig.height*.45,r*.5,vig.width/2,vig.height/2,r);d.addColorStop(0,'#05081800');d.addColorStop(1,'#05081850');x.fillStyle=d;x.fillRect(0,0,vig.width,vig.height)}g.setTransform(1,0,0,1,0,0);g.drawImage(vig,0,0,W,H)};
+let vig=null;window.lumiere=(g,W,H)=>{if(!vig||vig.width!==(W>>3)||vig.height!==(H>>3)){vig=document.createElement('canvas');vig.width=Math.max(1,W>>3);vig.height=Math.max(1,H>>3);const x=vig.getContext('2d'),r=Math.hypot(vig.width,vig.height)/2,d=x.createRadialGradient(vig.width/2,vig.height*.45,r*.5,vig.width/2,vig.height/2,r);d.addColorStop(0,'#05081800');d.addColorStop(1,'#05081850');x.fillStyle=d;x.fillRect(0,0,vig.width,vig.height)}g.setTransform(1,0,0,1,0,0);g.drawImage(vig,0,0,W,H);suite2d(g,W)};
+
+// ---------- Effets partagés : éclats, anneaux, secousse, arrêt sur image ----------
+const CALME=matchMedia('(prefers-reduced-motion:reduce)'),hz=Math.random,ESP=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g,'\u00a0');
+window.nombre=ESP;window.DT=1/60;
+/** const F=Effets() ; dans maj : dt=F.maj(dt) (0 pendant un arrêt sur image) ; dans dessine : F.avant(g) puis F.dessine(g) puis F.ecran(g,v) */
+window.Effets=()=>{const P=[],A=[];let s=0,st=0,fl=0,fm=1,fc='#fff',ox=0,oy=0,vu=null,pop=0;
+ return{jet(x,y,n=10,c='#ffd21f',o={}){const{v=220,g=620,t=.5,s=7,k='carre',a=0,ouv=T2,mont=0}=o;if(CALME.matches)n=Math.ceil(n/2);for(let i=0;i<n&&P.length<260;i++){const q=a+(hz()-.5)*ouv,w=v*(.3+hz()*.9),d=t*(.6+hz()*.7);P.push({x,y,vx:Math.cos(q)*w,vy:Math.sin(q)*w-mont,g,t:d,m:d,s:s*(.6+hz()*.8),c:Array.isArray(c)?c[hz()*c.length|0]:c,k,r:hz()*T2,w:(hz()-.5)*14})}},
+  confettis(x,y,n=34){this.jet(x,y,n,['#e2231a','#ffd21f','#2f8bff','#35c24a','#ff7ac0','#ffffff'],{v:300,g:420,t:1.1,s:9,k:'ruban',mont:190})},
+  anneau(x,y,c='#fff',r=70,t=.35,l=10){if(A.length<30)A.push({x,y,c,r,t,m:t,l})},
+  secoue(f){if(!CALME.matches)s=Math.max(s,Math.min(16,f))},arret(t){st=Math.max(st,t)},eclair(c='#fff',t=.12){fc=c;fl=fm=t},
+  maj(dt){s*=Math.exp(-dt*8);if(s<.3)s=ox=oy=0;else{ox=(hz()-.5)*2*s;oy=(hz()-.5)*2*s}fl=Math.max(0,fl-dt);pop=Math.max(0,pop-dt*5);if(st>0){st-=dt;return 0}
+   for(let i=P.length;i--;){const p=P[i];p.t-=dt;if(p.t<=0){P[i]=P[P.length-1];P.pop();continue}p.vy+=p.g*dt;if(p.k==='ruban'){p.vx*=1-dt*1.4;p.vy*=1-dt*1.6}p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.w*dt}
+   for(let i=A.length;i--;)if((A[i].t-=dt)<=0)A.splice(i,1);return dt},
+  avant(g){if(ox||oy)g.translate(ox,oy)},
+  dessine(g){for(const a of A){const u=1-a.t/a.m;g.globalAlpha=1-u;g.strokeStyle=a.c;g.lineWidth=Math.max(1,a.l*(1-u));g.beginPath();g.arc(a.x,a.y,a.r*(.25+.75*(1-(1-u)*(1-u))),0,T2);g.stroke()}
+   for(const p of P){const u=p.t/p.m,z=p.s*Math.min(1,u*2.2);g.globalAlpha=Math.min(1,u*2);g.fillStyle=p.c;if(p.k==='rond'){g.beginPath();g.arc(p.x,p.y,z*.6,0,T2);g.fill()}
+    else if(p.k==='etoile'){g.beginPath();for(let i=0;i<10;i++){const a=p.r+i*Math.PI/5,q=i&1?z*.45:z;g.lineTo(p.x+Math.cos(a)*q,p.y+Math.sin(a)*q)}g.closePath();g.fill()}
+    else if(p.k==='ruban'){const w=z*Math.abs(Math.cos(p.r));g.fillRect(p.x-w/2,p.y-z*.35,w,z*.7)}else{g.fillRect(p.x-z/2,p.y-z/2,z,z)}}g.globalAlpha=1},
+  ecran(g,v){if(fl>0){g.globalAlpha=.32*fl/fm;g.fillStyle=fc;g.fillRect(v.x0,v.y0,v.x1-v.x0,v.y1-v.y0);g.globalAlpha=1}},
+  // score qui saute quand il change
+  points(g,n,x,y,t,c='#fff',al='center'){n=Math.round(n);if(vu!==null&&n!==vu)pop=Math.min(1,Math.abs(n-vu)>4?1:.6);vu=n;txt(g,ESP(n),x,y,t*(1+pop*.16),pop>.4&&c==='#fff'?'#ffe98a':c,al)}}};
+// record à battre, affiché pendant la partie
+window.record=(g,x,y,t=15,al='center')=>{const p=window.APP&&APP.P;if(!p||p.ligne)return;const r=+APP.mem.rec[p.id]||0;if(r)txt(g,p.sc>r?'RECORD BATTU':'Record '+ESP(r),x,y,t,p.sc>r?'#ffd21f':'#dfe9f5',al)};
+
+// ---------- Contre les robots à clics : 16 par seconde au plus sur 2 s, et pas d'intervalles parfaitement réguliers ----------
+// ok(ms) renvoie 0 si le clic compte, 1 s'il est de trop, 2 s'il vient d'une cadence de machine
+window.antiTriche=()=>{let bons=[],tous=[];return{ok(ms){tous.push(ms);if(tous.length>18)tous.shift();while(bons.length&&bons[0]<=ms-2000)bons.shift();if(bons.length>=32)return 1;
+  if(tous.length===18){let m=0,v=0;for(let i=1;i<18;i++)m+=tous[i]-tous[i-1];m/=17;for(let i=1;i<18;i++)v+=(tous[i]-tous[i-1]-m)**2;if(m<260&&Math.sqrt(v/17)<m*.02)return 2}bons.push(ms);return 0},
+  cadence(ms){let n=0;for(const b of bons)if(b>ms-1000)n++;return n}}};
+
+// ---------- Manette : lue une fois par image, traduite en touches ----------
+const DIR={12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};let tenus=new Set(),partie=null,gp=null;
+const envoie=(n,code)=>dispatchEvent(new KeyboardEvent(n,{code,key:'',bubbles:true,cancelable:true}));
+window.Manette={x:0,y:0,la:false,vibre(){},
+ lis(){const p=window.APP&&APP.P,m=this,veut=new Set();gp=null;m.x=m.y=0;if(navigator.getGamepads){const l=navigator.getGamepads();for(const q of l)if(q&&q.connected&&q.mapping==='standard'){gp=q;break}if(!gp)for(const q of l)if(q&&q.connected&&q.axes.length>1&&q.buttons.length>3){gp=q;break}}
+  if(p!==partie){for(const c of tenus)envoie('keyup',c);tenus.clear();partie=p}
+  if(gp&&p&&p.inst&&!p.gele){const z=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82,b=i=>{const q=gp.buttons[i];return!!q&&(q.pressed||q.value>.45)},n=p.inst.pad||{};m.x=z(gp.axes[0]||0)+(b(15)?1:0)-(b(14)?1:0);m.y=z(gp.axes[1]||0)+(b(13)?1:0)-(b(12)?1:0);const l=Math.hypot(m.x,m.y);if(l>1){m.x/=l;m.y/=l}
+   if(m.x<-.42)veut.add(DIR[14]);if(m.x>.42)veut.add(DIR[15]);if(m.y<-.42)veut.add(DIR[12]);if(m.y>.42)veut.add(DIR[13]);for(let i=0;i<8;i++)if(b(i))veut.add(n[i]||(i?'Pad'+i:'Space'));if(veut.size)m.la=true}
+  for(const c of veut)if(!tenus.has(c)||/^Arrow/.test(c)&&!p.fini&&p.t<=0&&window.touches&&!touches.has(c))envoie('keydown',c);for(const c of tenus)if(!veut.has(c))envoie('keyup',c);tenus=veut}};
+addEventListener('pointerdown',()=>{Manette.la=false},true);
+// sélection au clavier ou à la manette dans une grille de n colonnes et m lignes (la première flèche la fait apparaître)
+window.curseur=(n,m,i=0)=>{let v=false;return{get i(){return i},set i(k){i=k},get vu(){return v},cache(){v=false},touche(c){const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[c];if(!d)return false;if(!v){v=true;return true}i=((i/n|0)+d[1]+m)%m*n+(i%n+d[0]+n)%n;Bruit('touche',.5);return true}}};
+// viseur libre au clavier ou à la manette
+window.pointeur=(x,y)=>{let e=0;return{x,y,vu:false,cache(){this.vu=false},maj(dt,v=620){let a=Manette.x,b=Manette.y;if(!a&&!b){[a,b]=axe();if(a&&b){a*=.71;b*=.71}}if(!a&&!b){e=0;return false}this.vu=true;e=Math.min(1,e+dt*3.2);const k=v*(.35+.65*e)*dt;this.x=lim(this.x+a*k,8,412);this.y=lim(this.y+b*k,8,632);return true},
+ dessine(g){if(!this.vu)return;for(const[c,l]of[['#120d1f',9],['#ffd21f',4]]){g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.arc(this.x,this.y,15,0,T2);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){g.moveTo(this.x+a*11,this.y+b*11);g.lineTo(this.x+a*24,this.y+b*24)}g.stroke()}}}};
+
+// ---------- Appelé à la fin de chaque image d'un jeu 2D ----------
+let derniere=0,suivi=null,rec0=0,fete=0,battu=false,papier=[];
+function suite2d(g,W){const t=performance.now();window.DT=lim((t-derniere)/1000,.001,.05);derniere=t;const p=window.APP&&APP.P;if(!p||p.frame||p.zone)return;Manette.lis();
+ if(p!==suivi){suivi=p;rec0=+APP.mem.rec[p.id]||0;battu=false;fete=0}if(p.ligne||p.J.table||p.gele)return;
+ if(!battu&&rec0>0&&p.sc>rec0&&!p.fini){battu=true;fete=2;Bruit('cloche',.5,1.25);papier=Array.from({length:26},()=>[hz()-.5,hz(),hz()*T2,['#e2231a','#ffd21f','#2f8bff','#35c24a','#fff'][hz()*5|0]])}
+ if(fete>0){fete-=window.DT;const v=p.ctx.v,k=W/(v.x1-v.x0),u=Math.min(1,(2-fete)*5,fete*4),y=v.y0+(v.y0<-40?58:104);g.setTransform(k,0,0,k,-v.x0*k,-v.y0*k);g.globalAlpha=Math.max(0,u)*.95;for(const q of papier){const f=2-fete;g.fillStyle=q[3];g.fillRect(210+q[0]*(150+f*260),y-30+f*(60+q[1]*90)-Math.sin(Math.min(1,f*2)*Math.PI)*40*q[1],9*Math.abs(Math.cos(q[2]+f*8)),7)}txt(g,'NOUVEAU RECORD !',210,y,36*(.7+.3*u),'#ffd21f');g.globalAlpha=1}}
 
 // ---------- Vrais bruitages (enregistrements libres de droits, voir LISEZMOI) ----------
 const SON={"epee":[0.1,0.5],"lame":[0.75,0.429],"fer":[1.329,0.7],"coup1":[2.179,0.343],"coup2":[2.672,0.329],"coup3":[3.151,0.425],"gros":[3.726,0.9],"victoire":[4.776,1.5],"cloche":[6.426,1.6],"caisse":[8.176,1.5],"jeton":[9.826,0.5],"bois":[10.476,0.22],"marteau":[10.846,0.6],"carte":[11.596,0.4],"croque":[12.146,0.7],"mache":[12.996,0.6],"avale":[13.746,0.5],"neige":[14.396,0.4],"glace":[14.946,0.7],"brise":[15.796,1.2],"verre":[17.146,1.1],"plouf":[18.396,0.863],"boum":[19.408,1.8],"ballon":[21.358,0.4],"glisse":[21.908,0.8],"chute":[22.858,0.8],"bouchon":[23.808,0.4],"grelots":[24.358,1.6],"touche":[26.108,0.15],"gifle":[26.408,0.4],"souffle":[26.958,0.5],"choc":[27.608,0.6]};
