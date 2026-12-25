@@ -11,7 +11,7 @@
 <link rel="icon" href="img/icone-192.png"><link rel="apple-touch-icon" href="img/icone-192.png"><link rel="manifest" href="manifest.json">
 <meta property="og:type" content="website"><meta property="og:title" content="La Bande du Grec : 29 jeux entre potes, dont 6 en 3D et 1 en pixel art"><meta property="og:description" content="Survie, duel d'épée, bataille de neige, luge, échecs, quiz, dessin… Joue seul ou en ligne avec tes potes, sur téléphone et PC. Rien à installer.">
 <meta property="og:url" content="https://resoppazleon.github.io/la-bande-du-grec/"><meta property="og:image" content="https://resoppazleon.github.io/la-bande-du-grec/img/partage.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?10">
+<link rel="stylesheet" href="style.css?11">
 </head>
 <body>
 <main id="accueil" class="ecran on">
@@ -76,10 +76,10 @@
 <div id="tiroir"></div>
 <div id="voile"><div id="fenetre" role="dialog" aria-modal="true"></div></div>
 <button id="btchat" aria-label="Ouvrir le tchat"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H11l-5 5v-5H3z" fill="currentColor"/></svg><span>TCHAT</span><i></i></button>
-<script src="js/dessins.js?10"></script><script src="js/notes.js?10"></script><script src="js/echecs-moteur.js?10"></script><script src="js/reseau.js?10"></script>
-<script src="js/tchat.js?10"></script><script src="js/monde-scores.js?10"></script>
-<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+<script src="js/dessins.js?11"></script><script src="js/notes.js?11"></script><script src="js/echecs-moteur.js?11"></script><script src="js/reseau.js?11"></script>
+<script src="js/tchat.js?11"></script><script src="js/monde-scores.js?11"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/","./js/3d/arene.js":"./js/3d/arene.js?11","./js/3d/arene_regles.js":"./js/3d/arene_regles.js?11","./js/3d/batons.js":"./js/3d/batons.js?11","./js/3d/batons_arenes.js":"./js/3d/batons_arenes.js?11","./js/3d/batons_armes.js":"./js/3d/batons_armes.js?11","./js/3d/batons_bots.js":"./js/3d/batons_bots.js?11","./js/3d/batons_corps.js":"./js/3d/batons_corps.js?11","./js/3d/batons_decors.js":"./js/3d/batons_decors.js?11","./js/3d/batons_outil.js":"./js/3d/batons_outil.js?11","./js/3d/batons_vue.js":"./js/3d/batons_vue.js?11","./js/3d/cache.js":"./js/3d/cache.js?11","./js/3d/cache_lieux.js":"./js/3d/cache_lieux.js?11","./js/3d/cache_objets.js":"./js/3d/cache_objets.js?11","./js/3d/choc.js":"./js/3d/choc.js?11","./js/3d/choc_bots.js":"./js/3d/choc_bots.js?11","./js/3d/choc_combat.js":"./js/3d/choc_combat.js?11","./js/3d/choc_fonds.js":"./js/3d/choc_fonds.js?11","./js/3d/choc_heros.js":"./js/3d/choc_heros.js?11","./js/3d/choc_sprites.js":"./js/3d/choc_sprites.js?11","./js/3d/choc_vue.js":"./js/3d/choc_vue.js?11","./js/3d/commandes.js":"./js/3d/commandes.js?11","./js/3d/monde.js":"./js/3d/monde.js?11","./js/3d/moteur.js":"./js/3d/moteur.js?11","./js/3d/mystere.js":"./js/3d/mystere.js?11","./js/3d/mystere_atelier.js":"./js/3d/mystere_atelier.js?11","./js/3d/mystere_bots.js":"./js/3d/mystere_bots.js?11","./js/3d/mystere_lieux.js":"./js/3d/mystere_lieux.js?11","./js/3d/mystere_meubles.js":"./js/3d/mystere_meubles.js?11","./js/3d/mystere_vues.js":"./js/3d/mystere_vues.js?11","./js/3d/outils.js":"./js/3d/outils.js?11","./js/3d/perso.js":"./js/3d/perso.js?11","./js/3d/pixel.js":"./js/3d/pixel.js?11","./js/3d/ranch.js":"./js/3d/ranch.js?11","./js/3d/ranch_bete.js":"./js/3d/ranch_bete.js?11","./js/3d/ranch_decor.js":"./js/3d/ranch_decor.js?11","./js/3d/ranch_genes.js":"./js/3d/ranch_genes.js?11","./js/3d/ranch_ligne.js":"./js/3d/ranch_ligne.js?11","./js/3d/ranch_outils.js":"./js/3d/ranch_outils.js?11","./js/3d/sniper.js":"./js/3d/sniper.js?11","./js/3d/sniper_armes.js":"./js/3d/sniper_armes.js?11","./js/3d/sniper_bot.js":"./js/3d/sniper_bot.js?11","./js/3d/sniper_cartes.js":"./js/3d/sniper_cartes.js?11","./js/3d/sniper_ecran.js":"./js/3d/sniper_ecran.js?11"}}</script>
 <script>window.JEUX={}</script>
-<script src="js/rendu.js?10"></script><script src="js/jeux-arcade.js?10"></script><script src="js/jeux-table.js?10"></script><script src="js/jeux-potes.js?10"></script><script src="js/jeux-plus.js?10"></script><script src="js/jeu-duel.js?10"></script><script src="js/jeux-3d.js?10"></script><script src="js/noyau.js?10"></script>
+<script src="js/rendu.js?11"></script><script src="js/jeux-arcade.js?11"></script><script src="js/jeux-table.js?11"></script><script src="js/jeux-potes.js?11"></script><script src="js/jeux-plus.js?11"></script><script src="js/jeu-duel.js?11"></script><script src="js/jeux-3d.js?11"></script><script src="js/noyau.js?11"></script>
 </body>
 </html>

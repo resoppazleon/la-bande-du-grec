@@ -1,11 +1,11 @@
 // Arène Sniper : armes, pouvoirs et modèles 3D (tout est inventé et fabriqué par le code).
 import {THREE,mat,boite,cylindre,boule,soude,garde} from './moteur.js';
-/** disp : dispersion en radians [à la hanche, en visant]. auto : tire tant qu'on appuie. */
+/** disp : dispersion en radians [à la hanche, en visant]. auto : tire tant qu'on appuie. son : [nom, volume, distance (m) où il a perdu la moitié de sa force]. */
 export const ARMES=[
- {id:'grelot',nom:'Grelot',genre:'Pistolet',corps:34,jambes:26,tete:100,cad:.19,char:14,rech:1.1,zoom:1.35,disp:[.016,.004],mouv:.02,recul:.015,vit:6.5,lunette:false,bruit:42,son:[['marteau',.5,1.75],['bouchon',.35,.8]]},
- {id:'mesange',nom:'Mésange',genre:'Fusil rapide',corps:68,jambes:50,tete:200,cad:.46,char:8,rech:1.6,zoom:3,disp:[.036,.0007],mouv:.04,recul:.024,vit:5.8,lunette:true,bruit:60,son:[['gros',.45,1.9],['marteau',.4,1.3]]},
- {id:'tonnerre',nom:'Tonnerre',genre:'Gros sniper',corps:125,jambes:85,tete:300,cad:1.15,char:5,rech:2.3,zoom:4.4,disp:[.065,.0002],mouv:.065,recul:.055,vit:5.3,lunette:true,bruit:90,son:[['boum',.55,1.75],['marteau',.5,.85]]},
- {id:'frelon',nom:'Frelon',genre:'Mitraillette',corps:17,jambes:13,tete:34,cad:.082,char:32,rech:1.5,zoom:1.45,disp:[.026,.011],mouv:.018,recul:.0065,vit:6.3,lunette:false,auto:true,bruit:46,son:[['marteau',.34,2.1],['bouchon',.2,1.15]]}];
+ {id:'grelot',nom:'Grelot',genre:'Pistolet',corps:34,jambes:26,tete:110,cad:.17,char:14,rech:1.1,zoom:1.35,disp:[.009,.0015],mouv:.012,recul:.015,vit:6.5,lunette:false,bruit:42,son:['grelot',.62,9]},
+ {id:'mesange',nom:'Mésange',genre:'Fusil rapide',corps:68,jambes:50,tete:200,cad:.46,char:8,rech:1.6,zoom:3,disp:[.02,.0002],mouv:.024,recul:.024,vit:5.8,lunette:true,bruit:60,son:['mesange',.72,12]},
+ {id:'tonnerre',nom:'Tonnerre',genre:'Gros sniper',corps:125,jambes:85,tete:300,cad:1.15,char:5,rech:2.3,zoom:4.4,disp:[.045,0],mouv:.042,recul:.055,vit:5.3,lunette:true,bruit:90,son:['tonnerre',.85,16]},
+ {id:'frelon',nom:'Frelon',genre:'Mitraillette',corps:18,jambes:14,tete:55,cad:.082,char:32,rech:1.5,zoom:1.45,disp:[.015,.005],mouv:.01,recul:.0065,vit:6.3,lunette:false,auto:true,bruit:46,son:['frelon',.5,10]}];
 /** ordre de la barre d'armes (touches 1 à 4) */
 export const ORDRE=[2,1,3,0];
 /** pouvoirs : ils se rechargent tout seuls (cd en secondes) */

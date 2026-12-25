@@ -104,8 +104,11 @@ export class Moteur{
    if(a.av&&m>a.av*.95)a.vain++;else a.vain=0;a.av=m;if(a.vain>=3){a.vain=-40;va(1);return} // la carte graphique n'y est pour rien : inutile de flouter l'image
    if(a.vain>=0&&this.pal<PALIERS.length-1)va(this.pal+1,1);else if(a.vain<0)a.vain++}
   else{a.av=0;a.monte=0;if(m<17.4&&++a.bon>=a.att&&this.pal>0){a.monte=1;va(this.pal-1,1)}}}
- /** vrai bruitage, plus faible s'il est loin de la caméra */
- son(n,v=1,pos=null,r=1){if(pos){const d=this.cam.position.distanceTo(pos);v*=borne(1.15-d/(this.ouie||38),0,1)}if(v>.02&&window.Bruit)Bruit(n,Math.min(1,v),r)}
+ /** Vrai bruitage. Avec pos : placé dans le décor (faiblit et s'étouffe avec la distance, vient de la gauche ou de la droite, arrive plus tard, sourd derrière un mur).
+  * o : ref distance où il a perdu la moitié de sa force, portee distance où il s'éteint. M.prox : distance normale entre la caméra et l'action. M.cache(pos) : vrai si un mur sépare. */
+ son(n,v=1,pos=null,r=1,o){if(!window.Bruit)return;if(!pos){if(v>.02)Bruit(n,Math.min(1,v),r);return}const c=this.cam.position,x=pos.x-c.x,y=pos.y-c.y,z=pos.z-c.z,d=Math.sqrt(x*x+y*y+z*z)||.01,P=o&&o.portee||this.ouie||38,u=Math.max(0,d-(this.prox??8));
+  v*=borne((P*1.1-d)/(P*.35),0,1)/(1+Math.pow(u/(o&&o.ref||P*.2),1.5));if(v<.012)return;const e=this.cam.matrixWorld.elements,cote=(x*e[0]+y*e[1]+z*e[2])/d,dev=-(x*e[8]+y*e[9]+z*e[10])/d;let k=18000*Math.exp(-u/(P*.36))*(dev<0?1+dev*.45:1);if(u>2.5&&this.cache&&this.cache(pos)){k*=.38;v*=.7}
+  Bruit(n,Math.min(1,v),r,45,{pan:borne(cote*.92*Math.min(1,d/2.5),-1,1),coupe:Math.max(380,k),retard:Math.min(.22,u/340),cle:n+Math.round(pos.x/2)+','+Math.round(pos.z/2)})}
  /** position écran (pixels) d'un point 3D, ou null s'il est derrière */
  ecran(v){const p=v.clone().project(this.cam);return p.z>1?null:{x:(p.x*.5+.5)*this.w,y:(-p.y*.5+.5)*this.h}}
  /** gros texte au milieu : annonce('MANCHE 1','Premier à 5') */

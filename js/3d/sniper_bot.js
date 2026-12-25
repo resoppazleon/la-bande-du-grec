@@ -3,7 +3,7 @@ import {THREE,borne,angle,melange} from './moteur.js';
 import {Chemins} from './monde.js';
 import {ARMES} from './sniper_armes.js';
 /** réaction (s), erreur de visée (rad), vitesse de regard, part de têtes, ouïe (m), champ de vision (rad), envie d'attaquer, s'arrête pour tirer */
-const NIV=[{rea:.95,err:.06,vit:4,tete:.02,ouie:13,vue:1.7,agr:.5,arret:.4},{rea:.62,err:.034,vit:6.2,tete:.1,ouie:19,vue:2,agr:.6,arret:.6},{rea:.4,err:.02,vit:9,tete:.25,ouie:25,vue:2.3,agr:.68,arret:.75},{rea:.25,err:.012,vit:13,tete:.42,ouie:31,vue:2.6,agr:.75,arret:.85}];
+const NIV=[{rea:.95,err:.068,vit:4,tete:.02,ouie:13,vue:1.7,agr:.5,arret:.4},{rea:.62,err:.039,vit:6.2,tete:.1,ouie:19,vue:2,agr:.6,arret:.6},{rea:.4,err:.023,vit:9,tete:.25,ouie:25,vue:2.3,agr:.68,arret:.75},{rea:.25,err:.014,vit:13,tete:.42,ouie:31,vue:2.6,agr:.75,arret:.85}];
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),h=Math.random,gauss=()=>(h()+h()+h()-1.5)*1.15;
 /** grille des chemins (nettoyée des endroits où on ne peut pas aller) et bons coins pour tenir un angle */
 export function terrain(m,depart){

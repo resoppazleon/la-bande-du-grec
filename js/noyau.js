@@ -90,7 +90,7 @@ const TROIS=Object.keys(JEUX).filter(k=>JEUX[k].d3),GENRES=[['Action',['survie',
 function photo(id){const z=el('span','photo'),i=new Image(),n=Math.max(0,TROIS.indexOf(id));i.alt='';i.decoding='async';i.onerror=()=>{i.remove();z.classList.add('sans');for(const q of[n,n+3,n+5])z.append(image(IDS[q%IDS.length]))};i.src='img/v_'+id+'.webp';z.append(i);return z}
 function badges3(b,id){const r=mem.rec[id],c=window.Monde&&Monde.cote(id),z=b.querySelector('.r');z.textContent='';if(c)z.append(svg(Monde.svgRang(c.rang.i),'rg'),el('span','',c.rang.nom+' · cote '+c.c));else z.append(el('span','',r&&!JEUX[id].libre?'Record : '+nb(r):JEUX[id].genre))}
 function carte3(id){const J=JEUX[id],b=el('button','c3');b.dataset.jeu=id;b.style.setProperty('--f',J.fond);b.append(photo(id),el('span','n',J.nom),el('span','r'));b.onclick=()=>fiche(id);return b}
-function vedette(){const id=TROIS[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%TROIS.length],J=JEUX[id],z=$('#vedette');z.dataset.jeu=id;z.style.setProperty('--f',J.fond);z.textContent='';const n=el('div','neige');n.setAttribute('aria-hidden','true');for(let i=0;i<16;i++){const f=el('i');f.style.cssText='left:'+(i*6.3+3)%100+'%;animation-duration:'+(7+i*37%8)+'s;animation-delay:-'+i*13%15+'s;--t:'+(4+i%4*2)+'px';n.append(f)}
+function vedette(){const id=TROIS[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%TROIS.length],J=JEUX[id],z=$('#vedette');z.dataset.jeu=id;z.style.setProperty('--f',J.fond);z.textContent='';const n=el('div','neige');n.setAttribute('aria-hidden','true');for(let i=0;i<9;i++){const f=el('i');f.style.cssText='left:'+(i*11.3+3)%100+'%;animation-duration:'+(7+i*37%8)+'s;animation-delay:-'+i*13%15+'s;--t:'+(4+i%4*2)+'px';n.append(f)}
  const t=el('div','vt');t.append(el('small','','JEU DU JOUR'),el('h3','',J.nom),el('p','',J.desc),rang(bouton('JOUER',()=>fiche(id)),...(J.libre?[]:[bouton('CLASSEMENT',()=>voirMonde(id),'b2')])));z.append(photo(id),n,t);
  $('#cartes3d').textContent='';for(const k of TROIS)if(k!==id)$('#cartes3d').append(carte3(k))}
 let filtre=0;
@@ -277,7 +277,7 @@ refaitG();Tchat.demarre();if(window.Monde){Monde.demarre();Monde.sur.ordres=()=>
 
 // ---------- Une partie ----------
 let P=null;const cv=$('#c'),g=cv.getContext('2d',{alpha:false});let W=1,H=1,dpr=1;
-const taille=()=>{const z=$('#zone');W=z.clientWidth||1;H=z.clientHeight||1;dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr};new ResizeObserver(taille).observe($('#zone'));
+const taille=()=>{const z=$('#zone');W=z.clientWidth||1;H=z.clientHeight||1;dpr=Math.min(2,devicePixelRatio||1,Math.sqrt(3.7e6/(W*H)));cv.width=W*dpr;cv.height=H*dpr};new ResizeObserver(taille).observe($('#zone'));
 const touches=window.touches=new Set();
 const hasard=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function lance(id,opt,ligne){arrete();const J=JEUX[id];Decor.va(id);va('jeu');touches.clear();$('#jeu').className='ecran on'+(ligne?' enligne':'')+(id==='dessin'?' dessin':'');$('#titrejeu').textContent=J.nom;$('#classe').textContent='';onglet(ligne?'s':'g');
@@ -293,7 +293,7 @@ function lance(id,opt,ligne){arrete();const J=JEUX[id];Decor.va(id);va('jeu');to
  else if(J.module)lance3d(p,R);
  else{cv.style.display='';cv.style.cursor=J.curseur||'';taille();p.inst=J.cree(R);if(J.musique)Musique.joue(J.musique,J.volume)}}
 function lance3d(p,R){cv.style.display='none';p.t=0;const z=p.zone=R.zone=el('div','zone3d'),c=el('div','charge3d');c.append(el('b','',p.J.nom),el('span','','Chargement…'));z.append(c);$('#zone').prepend(z);
- const lit=n=>import('./3d/'+p.J.module+'.js?10'+(n?'r'+n:'')).catch(e=>{if(n>1||P!==p)throw e;return new Promise(r=>setTimeout(r,900)).then(()=>lit(n+1))});lit(0).then(m=>{if(P!==p)return;p.inst=m.cree(R);c.remove();p.inst.debut&&p.inst.debut();if(p.J.musique)Musique.joue(p.J.musique,p.J.volume)}).catch(e=>{console.error(e);if(P===p)c.lastChild.textContent='Le jeu n\'a pas pu se charger. Vérifie ta connexion ou mets ton navigateur à jour, puis réessaie.'})}
+ const lit=n=>import('./3d/'+p.J.module+'.js?11'+(n?'r'+n:'')).catch(e=>{if(n>1||P!==p)throw e;return new Promise(r=>setTimeout(r,900)).then(()=>lit(n+1))});lit(0).then(m=>{if(P!==p)return;p.inst=m.cree(R);c.remove();p.inst.debut&&p.inst.debut();if(p.J.musique)Musique.joue(p.J.musique,p.J.volume)}).catch(e=>{console.error(e);if(P===p)c.lastChild.textContent='Le jeu n\'a pas pu se charger. Vérifie ta connexion ou mets ton navigateur à jour, puis réessaie.'})}
 function arrete(){if(!P)return;const p=P;P=null;if(p.inst&&p.inst.stop)try{p.inst.stop()}catch(e){console.error(e)}if(document.pointerLockElement)document.exitPointerLock();if(p.J.libre&&p.temps>60&&!p.compte)toastXP(compte(p,null));if(p.frame)p.frame.remove();if(p.zone)p.zone.remove();$('#bulles').textContent='';badges();Musique.joue(null)}
 function attente(){fenetre(el('h2','','FINI !'),el('p','','Ton score : '+P.sc+'. On attend les autres…'),...(chef()?[rang(bouton('Ne plus attendre',()=>{ferme();bilanChef(true)},'b2'))]:[el('p','petit','Le classement arrive dès que tout le monde a fini.')]))}
 function resultat(){const p=P,J=p.J,id=p.id,o=p.opt,sc=Math.round(p.sc),pl=p.plus||{},g=typeof pl.gagne==='boolean'?pl.gagne:o.adeux?null:/^(Tu (as gagné|gagnes)|Dernier debout|Victoire)/.test(p.phrase||'')?true:/gagne|perd/.test(p.phrase||'')?false:null;
@@ -333,7 +333,9 @@ $('#sort').onclick=()=>{if(!P)return;if(P.ligne){const c=chef();const cl=window.
 addEventListener('message',e=>{if(!P||!P.frame||e.source!==P.frame.contentWindow||!e.data)return;const d=e.data;if(d.survie==='score'){P.ctx.score(+d.v||0);if(!P.ligne&&P.sc>(mem.rec.survie||0)){mem.rec.survie=P.sc;garde()}}else if(d.survie==='fin'){if(P.ligne)P.ctx.fin(+d.v||0);else{P.sc=Math.max(0,+d.v||0);P.compte=false;toastXP(compte(P,d.gagne===true?true:null));P.ne=Date.now();P.rec0=mem.rec.survie||0}}});
 
 let avantT=0,fps=0;
-let proch=0;function boucle(t){requestAnimationFrame(boucle);if(t<proch-1.5)return;proch=Math.max(t,proch+(P&&P.gele?250:16.6));try{manette(t)}catch(e){}const dt=Math.min(.05,(t-avantT)/1000||0);avantT=t;image1(dt)}
+/* hors partie, le site ne tourne presque plus : 8 coups d'oeil par seconde sans manette, 30 avec */
+let proch=0,aPad=false;addEventListener('gamepadconnected',()=>aPad=true);const encore=()=>P?requestAnimationFrame(boucle):setTimeout(()=>requestAnimationFrame(boucle),aPad?30:120);
+function boucle(t){encore();if(t<proch-1.5)return;proch=Math.max(t,proch+(P&&P.gele?250:16.6));try{manette(t)}catch(e){}const dt=Math.min(.05,(t-avantT)/1000||0);avantT=t;image1(dt)}
 function image1(dt){gerePause();if(!P||P.frame||!P.inst||ecran!=='jeu')return;const p=P,R=p.ctx,I=p.inst;
  if(!p.gele&&!p.fini)p.temps+=dt;
  if(p.J.module){try{if(!p.gele)I.maj&&I.maj(dt);if(P===p)I.dessine&&I.dessine(p.gele?0:dt)}catch(e){if(!p.err){p.err=1;console.error(e)}}return}
