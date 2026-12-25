@@ -91,12 +91,13 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
 <div id="niveau" class="ecran voile"><h2>NIVEAU SUPÉRIEUR</h2><div id="cartes"></div></div>
 <div id="pause" class="ecran voile"><h2>PAUSE</h2><p>Bouger : flèches, ZQSD ou WASD. Sur téléphone, glisse le doigt n'importe où.<br>Attaque ultime : barre espace ou le gros bouton. Les autres attaques partent toutes seules.</p><button class="btn" id="reprendre">REPRENDRE</button><button class="btn b2" id="quitter">Changer de héros</button></div>
 <div id="fin" class="ecran voile"><h2></h2><p id="bilan"></p><button class="btn" id="rejouer">REJOUER</button><button class="btn b2" id="infini">Continuer sans fin</button><button class="btn b2" id="copier">Copier mon score</button><button class="btn b2" id="autre">Changer de héros</button></div>
-<script src="js/rendu.js?3"></script>
+<script src="js/rendu.js?6"></script>
 <script>
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 {
 const IMG={resop:'img/resop.webp',waytoto:'img/waytoto.webp',mitzer:'img/mitzer.webp',purple:'img/purple.webp',wotoz:'img/wotoz.webp',koro:'img/koro.webp',joker:'img/joker.webp',titre:'img/titre.webp'};
 const Q=new URLSearchParams(location.search),LIGNE=Q.get('ligne')==='1',LIM=+Q.get('lim')||0,DIT=(t,d)=>parent!==window&&parent.postMessage({survie:t,...d},'*');
+let VM=Q.has('vm')?+Q.get('vm')*2:1,VB=Q.has('vb')?+Q.get('vb')*2:1;window.VOLB=()=>VB;
 const SON={combat:'son/combat.mp3?3',boss:'son/battle.mp3?3'};
 const $=s=>document.querySelector(s),R=Math.random,PI=Math.PI,T2=PI*2,H=Math.hypot;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,alea=(a,b)=>a+R()*(b-a);
@@ -181,7 +182,7 @@ addEventListener('resize',taille);taille();
 
 // ---------- Musique (créée par Léon) ----------
 const pistes={};
-function piste(n){if(!pistes[n]&&SON[n]){const a=new Audio(SON[n]);a.loop=true;a.volume=n==='boss'?.55:.75;pistes[n]=a}return pistes[n]}
+function piste(n){if(!pistes[n]&&SON[n]){const a=new Audio(SON[n]);a.loop=true;a.volume=(n==='boss'?.4:.45)*VM;pistes[n]=a}return pistes[n]}
 let courante=null;
 function musique(n){courante=n;for(const k in pistes)if(k!==n)pistes[k].pause();if(!n||muet)return;const a=piste(n);if(a){const p=a.play();p&&p.catch(()=>{})}}
 function boutonSon(){$('#bson').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/>'+(muet?'<path d="M15 8l7 8-1.500 1.500-7-8z"/><path d="M20.500 7L22 8.500l-7 8L13.500 15z"/>':'<path d="M15 8.500a5 5 0 010 7v-2.200a3 3 0 000-2.600zM17 5.500a9 9 0 010 13v-2.300a7 7 0 000-8.400z"/>')+'</svg>'}
@@ -333,7 +334,7 @@ function maj(dt){
  for(const f of S.txt){f.t-=dt;f.y-=46*dt}S.txt=S.txt.filter(f=>f.t>0);
  if((S.hud=(S.hud||0)-dt)<=0){S.hud=.1;hud()}
  if(gain)gagneXP(gain)}
-function invoque(k){for(const o of S.xp)o.a=o.a||140;S.boss=apparait(k);annonce=2.4;annonceT=MONSTRES[k].nom+' ARRIVE';$('#boss').style.display='block';$('#boss b').textContent=MONSTRES[k].nom;musique('boss');vibre([80,60,80]);Bruit('oh',.8)}
+function invoque(k){for(const o of S.xp)o.a=o.a||140;S.boss=apparait(k);annonce=2.4;annonceT=MONSTRES[k].nom+' ARRIVE';$('#boss').style.display='block';$('#boss b').textContent=MONSTRES[k].nom;musique('boss');vibre([80,60,80]);Bruit('grelots',.8)}
 let annonce=0,annonceT='';
 function cerveau(e,dx,dy,d,dt,v){ // attaques des boss
  const tire=(a,s,k='boule',dg=13)=>S.mt.length<150&&S.mt.push({k,x:e.x,y:e.y-30,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:5,d:dg,r:11});e.cd-=dt;
@@ -346,7 +347,7 @@ function cerveau(e,dx,dy,d,dt,v){ // attaques des boss
  return v}
 function hud(){const p=S.p;$('#vie i').style.width=100*p.pv/p.max+'%';$('#vie i').style.background=p.pv<p.max*.3?'#e2231a':'#35c24a';$('#vie span').textContent=Math.ceil(p.pv)+' / '+p.max;$('#infos').textContent='Niveau '+S.niv+', '+S.morts+' KO';$('#xp i').style.width=100*Math.min(1,S.exp/besoin())+'%';const s=S.t|0;$('#temps').textContent=(s/60|0)+':'+String(s%60).padStart(2,'0');$('#ult i').style.height=S.ult+'%';$('#ult').classList.toggle('pret',S.ult>=100);if(S.boss)$('#boss i').style.width=100*Math.max(0,S.boss.pv/S.boss.max)+'%'}
 for(const k in D)relief(D[k]);
-function fin(gagne){Bruit(gagne?'bravo':'chute',.9);
+function fin(gagne){Bruit(gagne?'victoire':'chute',.8);
  if(LIGNE){etat='fin';musique(null);DIT('fin',{v:S.morts,gagne:!!gagne});return}
  etat='fin';hud();const s=S.t|0,n=HEROS[S.id].nom,m=mem[S.id]||{};if(gagne)m.gagne=1;const rec=S.morts>(m.ko||0);if(rec)m.ko=S.morts;mem[S.id]=m;garde();
  $('#fin h2').textContent=gagne?'NOËL EST SAUVÉ':'LA BOUFFE A GAGNÉ';const tps=(s/60|0)+' min '+(s%60)+' s';
@@ -434,7 +435,8 @@ $('#copier').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeT
 function boucle(t){const dt=Math.min(.04,(t-dernier)/1000||0);dernier=t;if(etat==='jeu'){maj(dt);annonce-=dt}if(S&&etat!=='menu')dessine();requestAnimationFrame(boucle)}
 if(parent!==window){document.body.classList.add('integre');$('#autre').textContent=$('#quitter').textContent='Changer de héros';muet=Q.get('muet')==='1';boutonSon();
  let vu=-1;setInterval(()=>{if(S&&etat!=='menu'){if(S.morts!==vu){vu=S.morts;DIT('score',{v:vu})}if(LIGNE&&LIM&&S.t>=LIM&&etat==='jeu')fin(true)}},300);
- if(Q.get('h')&&HEROS[Q.get('h')])choisi=Q.get('h');if(LIGNE)nouvelle(choisi);else menu()}
+ if(Q.get('h')&&HEROS[Q.get('h')])choisi=Q.get('h');if(LIGNE)nouvelle(choisi);else menu();
+ addEventListener('message',e=>{if(e.source!==parent||!e.data)return;const d=e.data;if(d.pause&&!LIGNE)pause();if('muet'in d){muet=!!d.muet;boutonSon();VM=d.vm*2;VB=d.vb*2;for(const k in pistes){pistes[k].volume=Math.min(1,(k==='boss'?.4:.45)*VM);if(muet)pistes[k].pause()}if(!muet&&etat!=='pause')musique(courante)}})}
 window.JEU={get S(){return S},get etat(){return etat},maj,dessine,nouvelle,prend,ultime,invoque,apparait,touches,HEROS};
 requestAnimationFrame(boucle);
 }

@@ -5,20 +5,20 @@
 <title>La Bande du Grec</title>
 <meta name="claude:search" content="Collection de dix-neuf mini-jeux de Noël en français, dans un style dessin animé à gros contours : survie, bataille de neige, rythme, échecs, puissance 4, dessin à deviner, penalties, course, serpent, paires. On choisit un héros et on joue seul ou entre amis, au doigt ou au clavier.">
 <meta name="description" content="20 mini-jeux avec la bande : survie, duel d'épée, échecs, rythme, bataille de neige, luge, quiz, dessin… seul ou en ligne avec tes potes, sur téléphone et PC, sans rien installer.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#12263f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="img/icone-192.png"><link rel="apple-touch-icon" href="img/icone-192.png"><link rel="manifest" href="manifest.json">
 <meta property="og:type" content="website"><meta property="og:title" content="La Bande du Grec : 20 mini-jeux entre potes"><meta property="og:description" content="Survie, duel d'épée, bataille de neige, luge, échecs, quiz, dessin… Joue seul ou en ligne avec tes potes, sur téléphone et PC. Rien à installer.">
 <meta property="og:url" content="https://resoppazleon.github.io/la-bande-du-grec/"><meta property="og:image" content="https://resoppazleon.github.io/la-bande-du-grec/img/partage.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?5">
+<link rel="stylesheet" href="style.css?6">
 </head>
 <body>
 <main id="accueil" class="ecran on">
-  <div id="affiche"><a id="versanime" class="btn b2" href="https://animegroovia.pages.dev/">VOIR MON ANIME</a><h1>LA BANDE <b>DU GREC</b></h1></div>
+  <div id="affiche"><h1>LA BANDE <b>DU GREC</b></h1></div>
   <div class="large">
     <div id="haut"><button id="profil" aria-label="Changer de pseudo ou de héros"><img alt=""><span><b></b><small>Changer de héros</small></span></button><button id="versligne" class="btn">JOUER AVEC MES POTES</button><a class="btn b2" href="nettete.html">VIDÉOS PLUS NETTES</a></div>
-    <div class="titregrille"><h2>Choisis ton jeu</h2><span id="medailles"></span></div>
+    <div class="titregrille"><h2>Choisis ton jeu</h2><span id="medailles"></span><button id="sonaccueil" class="lien">Régler le son</button></div>
     <div id="grille" class="grille"></div>
     <p class="pied">Un cadeau de Noël de la chaîne à ses abonnés. Les musiques sont celles de la chaîne. Bruitages : BigSoundBank et Pixabay. Décors créés par IA avec Pollinations.</p>
   </div>
@@ -31,7 +31,7 @@
     <p id="relie" class="info">Connexion…</p>
     <section class="boite"><h3>Créer un salon</h3><p>Tu reçois un code et un lien à envoyer. Jusqu'à 8 joueurs.</p>
       <div class="rang"><button class="btn" id="cree">Salon entre potes</button><button class="btn b2" id="creeouvert">Salon ouvert à tous</button></div>
-      <p class="petit">Dans un salon ouvert, n'importe qui peut venir : on y discute avec des phrases toutes prêtes.</p></section>
+      <p class="petit">Dans un salon ouvert, n'importe qui peut venir : les liens et les numéros y sont bloqués.</p></section>
     <section class="boite"><h3>Rejoindre avec un code</h3><form id="fcode" class="rang"><input id="code" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code du salon"><button class="btn b2">Rejoindre</button></form></section>
     <section class="boite"><h3>Salons ouverts en ce moment</h3><div id="ouverts"></div></section>
   </div>
@@ -48,14 +48,17 @@
 </main>
 
 <main id="jeu" class="ecran">
-  <header id="barre"><button id="sort" aria-label="Quitter le jeu"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4"/></svg></button><div id="titrejeu"></div><button id="bchat" aria-label="Ouvrir le chat"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H11l-5 5v-5H3z" fill="currentColor"/></svg><i></i></button><button id="bson" aria-label="Couper ou remettre le son"></button></header>
+  <header id="barre"><button id="sort" aria-label="Quitter le jeu"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="4"/></svg></button><div id="titrejeu"></div><button id="bchat" aria-label="Ouvrir le chat"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H11l-5 5v-5H3z" fill="currentColor"/></svg><i></i></button><button id="bson" aria-label="Régler le son"></button></header>
   <div id="corps"><div id="zone"><canvas id="c"></canvas><div id="classe"></div><div id="bulles"></div></div><div id="placechat2"></div></div>
 </main>
 
-<div id="chat"><div id="messages" aria-live="polite"></div><div id="phrases"></div><form id="fchat"><input id="texte" maxlength="140" placeholder="Écris à tes potes…" autocomplete="off" aria-label="Message"><button class="btn b2" aria-label="Envoyer">OK</button></form></div>
+<div id="chat"><div id="ttete"><button id="og" class="on"><b>Tout le monde</b><i></i></button><button id="os" style="display:none"><b>Mon salon</b><i></i></button><button id="tferme" aria-label="Fermer le tchat"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" stroke="currentColor" stroke-width="4"/></svg></button></div><button id="tchef" style="display:none"></button><div id="messages" aria-live="polite"></div><div id="messagesg" aria-live="polite"></div><p id="tinfo" role="status"></p><div id="phrases"></div><form id="fchat"><input id="texte" maxlength="140" enterkeyhint="send" placeholder="Écris à tes potes…" autocomplete="off" aria-label="Message"><button class="btn b2" aria-label="Envoyer">OK</button></form></div>
+<div id="tiroir"></div>
 <div id="voile"><div id="fenetre" role="dialog" aria-modal="true"></div></div>
-<script src="js/dessins.js?3"></script><script src="js/notes.js?3"></script><script src="js/echecs-moteur.js?3"></script><script src="js/reseau.js?3"></script>
+<button id="btchat" aria-label="Ouvrir le tchat"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H11l-5 5v-5H3z" fill="currentColor"/></svg><span>TCHAT</span><i></i></button>
+<script src="js/dessins.js?6"></script><script src="js/notes.js?6"></script><script src="js/echecs-moteur.js?6"></script><script src="js/reseau.js?6"></script>
+<script src="js/tchat.js?6"></script>
 <script>window.JEUX={}</script>
-<script src="js/rendu.js?3"></script><script src="js/jeux-arcade.js?3"></script><script src="js/jeux-table.js?3"></script><script src="js/jeux-potes.js?3"></script><script src="js/jeux-plus.js?3"></script><script src="js/jeu-duel.js?3"></script><script src="js/noyau.js?3"></script>
+<script src="js/rendu.js?6"></script><script src="js/jeux-arcade.js?6"></script><script src="js/jeux-table.js?6"></script><script src="js/jeux-potes.js?6"></script><script src="js/jeux-plus.js?6"></script><script src="js/jeu-duel.js?6"></script><script src="js/noyau.js?6"></script>
 </body>
 </html>

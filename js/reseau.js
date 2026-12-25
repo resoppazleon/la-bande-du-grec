@@ -30,9 +30,12 @@ const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toSt
 let garde0=null;try{garde0=sessionStorage.getItem('bdg_id');sessionStorage.removeItem('bdg_id')}catch(e){}
 const vusIv=new Set();
 let relais=null,cle=null,sujet=null,seq=Date.now(),etat={},pairs=new Map(),prevu=0,dernier=0,bat=0,envoi=Promise.resolve(),recu=Promise.resolve(),salonsVus=new Map(),gen=0;
+const canaux=new Map(),vusZ=new Set();let enLigne=false;
 const N={moi:/^[a-z0-9]{6,16}$/.test(garde0||'')?garde0:id(),code:null,sur:{},get pairs(){return pairs},get etat(){return etat},
  get connecte(){return !!relais&&relais.some(r=>r.pret)},
- demarre(){if(relais){relais.forEach(r=>r.reveille());return}relais=RELAIS.map(u=>new Relais(u,arrive,()=>{dis('lien');if(N.code)N.publie({})}))},
+ demarre(){if(relais){relais.forEach(r=>r.reveille());return}relais=RELAIS.map(u=>new Relais(u,arrive,()=>{dis('lien');if(N.code)N.publie({});if(N.connecte&&!enLigne)canaux.forEach(c=>setTimeout(c.pret,500));enLigne=N.connecte}))},
+ ouvreCanal(s,recoit,pret){canaux.set(s,{recoit,pret});N.demarre();relais.forEach(r=>r.abonne(RAC+s+'+'));if(N.connecte)pret()},
+ canal(s,o){if(!relais)return;const b=enc.encode(JSON.stringify({...o,z:++seq}));if(b.length<14000)relais.forEach(r=>r.publie(RAC+s+N.moi,b))},
  nouveauCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ';return Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>A[b%23]).join('')},
  async rejoindre(code,debut){N.demarre();N.partir();const g=++gen;const h=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('bande-du-grec/'+code)));if(g!==gen)return;
   cle=await crypto.subtle.importKey('raw',h.slice(0,16),'AES-GCM',false,['encrypt','decrypt']);sujet=RAC+'s/'+Array.from(h.slice(16,28),b=>b.toString(16).padStart(2,'0')).join('')+'/';
@@ -48,6 +51,7 @@ function envoie(t,d){const s=sujet,k=cle,m=enc.encode(JSON.stringify({q:++seq,t,
  envoi=envoi.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,m)),b=colle(iv,c);relais.forEach(r=>r.publie(s+N.moi,b))}).catch(()=>{})}
 function arrive(s,b){
  if(s.startsWith(RAC+'l/')){try{const d=JSON.parse(dec.decode(b)),c=s.slice(RAC.length+2);if(/^[A-Z]{5}$/.test(c)){if(d.fin)salonsVus.delete(c);else salonsVus.set(c,{code:c,chef:String(d.chef||'').slice(0,14),h:String(d.h||''),n:+d.n||1,jeu:String(d.jeu||''),vu:Date.now()});dis('salons')}}catch(e){}return}
+ for(const[c,f]of canaux)if(s.startsWith(RAC+c)){const de=s.slice(RAC.length+c.length);if(de===N.moi||!/^[a-z0-9]{6,16}$/.test(de))return;try{const o=JSON.parse(dec.decode(b)),z=de+o.z;if(vusZ.has(z))return;vusZ.add(z);if(vusZ.size>1500)vusZ.delete(vusZ.values().next().value);f.recoit(de,o)}catch(e){}return}
  if(!N.code||!s.startsWith(sujet))return;const de=s.slice(sujet.length),k=cle,g=gen;if(de===N.moi||!/^[a-z0-9]{6,16}$/.test(de))return;
  const iv0=String.fromCharCode(...b.subarray(0,12));if(vusIv.has(iv0))return;vusIv.add(iv0);if(vusIv.size>1500)vusIv.delete(vusIv.values().next().value);
  recu=recu.then(async()=>{let m;try{m=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))))}catch(e){return}
