@@ -35,7 +35,7 @@ function chapeau(n){const g=[];const r='#d8262c',o='#ffce2e';
  else if(n==='flamme')for(let i=0;i<8;i++){const a=i*2.4,d=i*.028;g.push(morceau(CO(.11-i*.006,.34,7),['#ff5a1f','#ffb52e','#ffe66b'][i%3],Math.cos(a)*d,.36+i*.022,Math.sin(a)*d,1,1,1,Math.sin(a)*.3,0,-Math.cos(a)*.3))}
  return g}
 /**
- * new Perso({h:'resop', n:'pseudo'|null, k:'couronne'|'' , couleur:'#..' (remplace le haut, pour les équipes)})
+ * new Perso({separe:true si on détache des morceaux, h:'resop', n:'pseudo'|null, k:'couronne'|'' , couleur:'#..' (remplace le haut, pour les équipes)})
  * .groupe (pieds à y=0, regarde vers +Z, taille 1,75) ; .maj(dt,{v:vitesse m/s, anim:'repos'|'saut'|'chute'|'accroupi'|'vise'|'porte'|'danse'|'victoire'|'ko'|'assis', tangage})
  * .joue('frappe'|'frappe2'|'pied'|'uppercut'|'lance'|'touche'|'tire'|'salut'|'esquive', durée) ; .mainD / .mainG / .tete / .dos : points d'attache ; .fantome(0..1) ; .detruit()
  */
@@ -43,7 +43,7 @@ export class Perso{
  constructor(o={}){const s=this.s=STYLE[o.h]||STYLE.resop,H=o.couleur||s.haut,M=o.couleur&&s.man===s.haut?o.couleur:s.man;this.h=o.h;const g=this.groupe=new THREE.Group(),corps=this.corps=new THREE.Group();g.add(corps);this.mats=[];
   const m=this.m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0,emissive:'#ffffff',emissiveIntensity:0});this.mats.push(m);
   const c=this.mc=new THREE.MeshBasicMaterial({color:'#14101d',side:THREE.BackSide});c.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position+normalize(normal)*.017;')};this.mats.push(c);
-  const os=(par,x,y,z,l)=>{const b=new THREE.Group();b.position.set(x,y,z);par.add(b);if(l&&l.length){const q=new THREE.Mesh(mergeGeometries(l),m);q.castShadow=true;q.receiveShadow=true;b.add(q);const k=new THREE.Mesh(q.geometry,c);b.add(k);(this.contours=this.contours||[]).push(k)}return b};
+  const OS=[],GE=[],os=(par,x,y,z,l)=>{const b=o.separe?new THREE.Group():new THREE.Bone();b.position.set(x,y,z);par.add(b);if(l&&l.length&&!o.separe){const g=mergeGeometries(l),n=g.attributes.position.count,i=new Uint16Array(n*4),w=new Float32Array(n*4);for(let k=0;k<n;k++){i[k*4]=OS.length;w[k*4]=1}g.setAttribute('skinIndex',new THREE.BufferAttribute(i,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(w,4));GE.push(g);OS.push(b)}else if(l&&l.length){const q=new THREE.Mesh(mergeGeometries(l),m);q.castShadow=true;q.receiveShadow=true;b.add(q);const k=new THREE.Mesh(q.geometry,c);b.add(k);(this.contours=this.contours||[]).push(k)}return b};
   const p=s.peau,has=x=>s.plus.includes(x);
   // bassin et torse
   const ha=this.hanches=os(corps,0,.62,0,[morceau(B(.36,.2,.25,.08),s.bas)]);
@@ -67,6 +67,8 @@ export class Perso{
   // bras et jambes
   for(const[n,k]of[['G',1],['D',-1]]){const b=this['bras'+n]=os(to,k*(tri?.33:.245),tri?.26:.4,0,[morceau(K(.075,.14),M,0,-.1,0)]),a=this['coude'+n]=os(b,0,-.23,0,[morceau(K(.066,.11),s.man===p?p:M,0,-.06,0),morceau(S(.082,12),p,0,-.2,0)]);const mn=this['main'+n]=new THREE.Group();mn.position.set(0,-.21,.03);a.add(mn);
    const j=this['jambe'+n]=os(ha,k*.105,-.03,0,[morceau(K(.088,.12),s.bas,0,-.12,0)]),e=this['genou'+n]=os(j,0,-.26,0,[morceau(K(.066,.14),s.short?p:s.bas,0,-.1,0),morceau(B(.15,.12,.27,.05),s.pied,0,-.27,.045),morceau(B(.16,.04,.29,.018),'#f0f0f4',0,-.33,.045)])}
+  // tout le corps en un seul objet articulé : 2 passes de dessin au lieu de 28 (o.separe : morceaux détachables)
+  if(GE.length){const G=mergeGeometries(GE),sq=this.sq=new THREE.Skeleton(OS,OS.map(()=>new THREE.Matrix4())),bs=new THREE.Sphere(new THREE.Vector3(0,.9,0),1.7);for(const x of GE)x.dispose();for(const x of[m,c]){const q=new THREE.SkinnedMesh(G,x);q.bind(sq,new THREE.Matrix4());q.boundingSphere=bs;q.castShadow=q.receiveShadow=x===m;g.add(q);if(x===c)this.contours=[q]}}
   if(o.n){this.nom=etiquette(o.n,o.nc||'#fff');this.nom.position.y=o.k||tri?2.3:2.08;g.add(this.nom)}
   this.t=Math.random()*9;this.ph=0;this.cli=2;this.act=null;this.P={};this.taille=1.75}
  joue(n,d=.34){this.act={n,t:0,d}}
@@ -99,5 +101,5 @@ export class Perso{
  /** transparence 0 (invisible) à 1 (normal) */
  fantome(a){for(const m of this.mats){m.transparent=a<1||m===this.fm;m.opacity=a;m.depthWrite=a>.5}this.groupe.visible=a>.02}
  contour(o){for(const c of this.contours)c.visible=o}
- detruit(){this.groupe.removeFromParent();this.groupe.traverse(q=>{q.geometry&&q.geometry.dispose()});for(const m of this.mats)m.dispose();this.vis.dispose();if(this.nom){this.nom.material.map.dispose();this.nom.material.dispose()}}
+ detruit(){this.groupe.removeFromParent();this.groupe.traverse(q=>{q.geometry&&q.geometry.dispose()});for(const m of this.mats)m.dispose();this.vis.dispose();if(this.sq)this.sq.dispose();if(this.nom){this.nom.material.map.dispose();this.nom.material.dispose()}}
 }

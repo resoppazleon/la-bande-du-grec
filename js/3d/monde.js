@@ -15,7 +15,10 @@ export class Monde{
    const y=c.p.y;c.p.y+=c.v.y*dt;c.sol=false;for(const b of this.pres(c.p.x-c.r,c.p.x+c.r,c.p.z-c.r,c.p.z+c.r)){if(b.x0>=c.p.x+c.r||b.x1<=c.p.x-c.r||b.z0>=c.p.z+c.r||b.z1<=c.p.z-c.r||b.y0>=c.p.y+c.h||b.y1<=c.p.y)continue;if(c.v.y<=0&&y>=b.y1-.06){if(b.passe&&c.traverse)continue;c.p.y=b.y1;c.v.y=0;c.sol=true;c.sur=b}else if(c.v.y>0&&!b.passe&&y+c.h<=b.y0+.06){c.p.y=b.y0-c.h-.001;c.v.y=0}}}
   c.monte=(c.monte||0)*Math.exp(-14*dt*n);return c}
  /** rayon : renvoie {d,b,n} ou null. */
- rayon(o,d,max=200,sauf){let t=max,B=null,N=null;for(const b of this.b){if(b.mur===false||b===sauf)continue;let a=0,z=t,ax=null;let ok=true;for(const k of['x','y','z']){const i=1/(d[k]||1e-9);let u=(b[k+'0']-o[k])*i,v=(b[k+'1']-o[k])*i;if(u>v)[u,v]=[v,u];if(u>a){a=u;ax=k}z=Math.min(z,v);if(a>z){ok=false;break}}if(ok&&a<t&&ax){t=a;B=b;N=new THREE.Vector3();N[ax]=-Math.sign(d[ax])}}return B?{d:t,b:B,n:N,p:new THREE.Vector3(o.x+d.x*t,o.y+d.y*t,o.z+d.z*t)}:null}
+ rayon(o,d,max=200,sauf){let t=max,B=null,X=0;const ox=o.x,oy=o.y,oz=o.z,ix=1/(d.x||1e-9),iy=1/(d.y||1e-9),iz=1/(d.z||1e-9),L=this.b;
+  for(let i=0,n=L.length;i<n;i++){const b=L[i];if(b.mur===false||b===sauf)continue;let u=(b.x0-ox)*ix,v=(b.x1-ox)*ix,a=0,z=t,ax=0,q;if(u>v){q=u;u=v;v=q}if(u>a){a=u;ax=1}if(v<z)z=v;if(a>z)continue;
+   u=(b.z0-oz)*iz;v=(b.z1-oz)*iz;if(u>v){q=u;u=v;v=q}if(u>a){a=u;ax=3}if(v<z)z=v;if(a>z)continue;u=(b.y0-oy)*iy;v=(b.y1-oy)*iy;if(u>v){q=u;u=v;v=q}if(u>a){a=u;ax=2}if(v<z)z=v;if(a>z)continue;if(a<t&&ax){t=a;B=b;X=ax}}
+  if(!B)return null;const N=new THREE.Vector3();if(X===1)N.x=-Math.sign(d.x);else if(X===2)N.y=-Math.sign(d.y);else N.z=-Math.sign(d.z);return{d:t,b:B,n:N,p:new THREE.Vector3(ox+d.x*t,oy+d.y*t,oz+d.z*t)}}
  voit(a,b){const d=new THREE.Vector3().subVectors(b,a),l=d.length();if(l<.01)return true;d.divideScalar(l);return!this.rayon(a,d,l-.05)}
 }
 /** rayon contre une capsule verticale (joueur). Renvoie la distance ou null */

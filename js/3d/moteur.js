@@ -8,15 +8,15 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export {THREE,RoundedBoxGeometry,mergeGeometries};
-export const borne=(v,a,b)=>v<a?a:v>b?b:v,melange=(a,b,t)=>a+(b-a)*t,lisse=(a,b,v,dt)=>a+(b-a)*(1-Math.exp(-v*dt));
-export const angle=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
+import {borne,melange,lisse,angle,style} from './outils.js';
+export {borne,melange,lisse,angle};
 const ESSAI=/^(localhost|127\.)/.test(location.hostname);
 export const mobile=()=>matchMedia('(pointer:coarse)').matches;
 
 // ---------- Matières ----------
 // Elles sont créées par partie (le cache est vidé par moteur.detruit()).
 let cache=new Map();
-const garde=(k,f)=>{if(!cache.has(k))cache.set(k,f());return cache.get(k)};
+export const garde=(k,f)=>{if(!cache.has(k))cache.set(k,f());return cache.get(k)};
 /** Matière simple. o : r rugosité, m métal, e couleur lumineuse, ei force, t transparence 0..1, plat facettes, carte texture */
 export function mat(c,o={}){return garde('m'+c+JSON.stringify({...o,carte:o.carte&&o.carte.uuid}),()=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,transparent:o.t!==undefined,opacity:o.t??1,flatShading:!!o.plat,map:o.carte||null,side:o.double?THREE.DoubleSide:THREE.FrontSide}))}
 /** Texture dessinée par le code. genre : herbe pierre bois metal neige sable brique dalle beton tissu. c couleur de base, rx/ry répétitions */
@@ -43,6 +43,8 @@ export function boule(r,m,x=0,y=0,z=0,o={}){const q=new THREE.Mesh(garde('s'+[r,
 /** Fusionne tout un groupe FIXE par matière : indispensable pour la vitesse. Renvoie un nouveau groupe. */
 export function fusionne(groupe){groupe.updateMatrixWorld(true);const inv=groupe.matrixWorld.clone().invert(),l=new Map(),reste=new THREE.Group();groupe.traverse(q=>{if(!q.isMesh||q.isInstancedMesh||q.isSkinnedMesh||Array.isArray(q.material))return;const k=q.material.uuid+(q.castShadow?1:0);if(!l.has(k))l.set(k,{m:q.material,o:q.castShadow,g:[]});let g=q.geometry.index?q.geometry.toNonIndexed():q.geometry.clone();for(const a of Object.keys(g.attributes))if(!['position','normal','uv'].includes(a))g.deleteAttribute(a);if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,q.matrixWorld));l.get(k).g.push(g)});
  for(const e of l.values()){const g=mergeGeometries(e.g);if(!g)continue;const q=new THREE.Mesh(g,e.m);q.castShadow=e.o;q.receiveShadow=true;reste.add(q)}reste.position.copy(groupe.position);reste.quaternion.copy(groupe.quaternion);reste.scale.copy(groupe.scale);return reste}
+/** Soude un groupe en UN seul objet : la couleur de chaque matière passe dans les sommets (une seule passe de dessin). */
+export function soude(groupe,m){groupe.updateMatrixWorld(true);const inv=groupe.matrixWorld.clone().invert(),l=[];groupe.traverse(q=>{if(!q.isMesh||q.isInstancedMesh)return;const g=q.geometry.index?q.geometry.toNonIndexed():q.geometry.clone();for(const a of Object.keys(g.attributes))if(a!=='position'&&a!=='normal')g.deleteAttribute(a);g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,q.matrixWorld));const n=g.attributes.position.count,c=q.material.color,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));l.push(g)});const g=mergeGeometries(l);for(const x of l)x.dispose();return new THREE.Mesh(g,m||garde('soude',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.12})))}
 /** Beaucoup de copies identiques : places = [[x,y,z,ry,echelle],…] */
 export function copies(geo,m,places,o={}){const q=new THREE.InstancedMesh(geo,m,places.length),d=new THREE.Object3D();places.forEach((p,i)=>{d.position.set(p[0],p[1],p[2]);d.rotation.set(0,p[3]||0,0);d.scale.setScalar(p[4]||1);d.updateMatrix();q.setMatrixAt(i,d.matrix)});q.instanceMatrix.needsUpdate=true;return ombre(q,o)}
 // Petits décors tout prêts (à mettre dans un groupe puis fusionne())
@@ -58,16 +60,18 @@ class Particules{
   this.o=new THREE.Points(g,this.m);this.o.frustumCulled=false;this.o.renderOrder=5;scene.add(this.o)}
  /** o : n nombre, c couleur ou liste, v vitesse, t durée, s taille, g gravité, haut poussée, dir Vector3, cone, freine */
  jet(x,y,z,o={}){const L=Array.isArray(o.c)?o.c:[o.c||'#ffffff'];for(let i=0;i<(o.n||10);i++){if(this.p.length>=this.max)this.p.shift();const a=Math.random()*6.283,b=Math.acos(2*Math.random()-1),v=(o.v??3)*(.4+Math.random()*.8);let vx=Math.sin(b)*Math.cos(a)*v,vy=Math.cos(b)*v+(o.haut||0),vz=Math.sin(b)*Math.sin(a)*v;if(o.dir){const k=o.cone??.25;vx=o.dir.x*v+vx*k;vy=o.dir.y*v+vy*k;vz=o.dir.z*v+vz*k}const c=new THREE.Color(L[Math.random()*L.length|0]),r=o.rayon||0;this.p.push({x:x+(Math.random()-.5)*r,y:y+(Math.random()-.5)*r,z:z+(Math.random()-.5)*r,vx,vy,vz,t:(o.t||.6)*(.6+Math.random()*.6),d:0,s:(o.s||.16)*(.6+Math.random()*.7),c,g:o.g??6,f:o.freine??1.5,lum:o.lum||1})}}
- maj(dt){let k=0;this.p=this.p.filter(q=>{q.d+=dt;if(q.d>=q.t)return false;const f=Math.exp(-q.f*dt);q.vx*=f;q.vz*=f;q.vy=q.vy*f-q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;return true});for(const q of this.p){const u=1-q.d/q.t;this.pos.set([q.x,q.y,q.z],k*3);this.col.set([q.c.r*q.lum,q.c.g*q.lum,q.c.b*q.lum,Math.min(1,u*2)],k*4);this.tai[k]=q.s*(.5+.5*u);k++}this.g.setDrawRange(0,k);for(const a of['position','couleur','taille'])this.g.attributes[a].needsUpdate=true}
+ maj(dt){let k=0;this.p=this.p.filter(q=>{q.d+=dt;if(q.d>=q.t)return false;const f=Math.exp(-q.f*dt);q.vx*=f;q.vz*=f;q.vy=q.vy*f-q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;return true});for(const q of this.p){const u=1-q.d/q.t;const a=k*3,b=k*4,P=this.pos,C=this.col;P[a]=q.x;P[a+1]=q.y;P[a+2]=q.z;C[b]=q.c.r*q.lum;C[b+1]=q.c.g*q.lum;C[b+2]=q.c.b*q.lum;C[b+3]=Math.min(1,u*2);this.tai[k]=q.s*(.5+.5*u);k++}this.g.setDrawRange(0,k);if(k||this.k0)for(const a of['position','couleur','taille']){const q=this.g.attributes[a];q.clearUpdateRanges();q.addUpdateRange(0,Math.max(1,k)*q.itemSize);q.needsUpdate=true}this.k0=k;this.o.visible=k>0}
 }
 
 // ---------- Moteur ----------
 /**
- * o : haut/bas/horizon couleurs du ciel, etoiles, brume [près,loin,couleur], soleil [x,y,z] direction, soleilC, soleilI, ambiance (force), champ (fov), portee (taille de la zone d'ombre), bloom (0..1), nuages
+ * o : haut/bas/horizon couleurs du ciel, etoiles, brume [près,loin,couleur], soleil [x,y,z] direction, soleilC, soleilI, ambiance (force), champ (fov), portee (taille de la zone d'ombre), bloom (0..1), nuages, ombresFixes (décor immobile : les ombres ne sont calculées qu'au début, ou quand M.ombreNeuve=true)
  */
+// Paliers de vitesse : [finesse de l'image, une ombre toutes les n images]. Le jeu descend ou remonte seul pour rester à 60 images par seconde.
+const PALIERS=[[1,1],[.86,2],[.74,2],[.64,3],[.55,4],[.47,6]];
 export class Moteur{
- constructor(R,o={}){cache=new Map();this.R=R;this.o=o;const z=this.zone=R.zone;this.q=1;try{const s=localStorage.getItem('bdg_qualite');if(s!==null)this.q=+s}catch(e){}this.auto=true;
-  const r=this.rendu=new THREE.WebGLRenderer({antialias:this.q>0,powerPreference:'default'});r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=o.expo??1;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.domElement.className='c3d';z.prepend(r.domElement);
+ constructor(R,o={}){cache=new Map();this.R=R;this.o=o;const z=this.zone=R.zone;this.q=1;try{const s=localStorage.getItem('bdg_qualite');if(s!==null)this.q=+s}catch(e){}this.auto=true;this.pal=0;try{this.pal=borne((+localStorage.getItem('bdg_palier')||0)-1,0,PALIERS.length-1)}catch(e){}this.ad={s:0,n:0,max:70,bon:0,av:0,vain:0,plaf:0,att:12};this.ni=0;
+  const r=this.rendu=new THREE.WebGLRenderer({antialias:this.q>0,powerPreference:'high-performance'});r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=o.expo??1;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;r.domElement.className='c3d';z.prepend(r.domElement);
   const s=this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(o.champ??62,1,.05,o.loin??400);this.t=0;this.secousse=0;
   const pm=new THREE.PMREMGenerator(r),env=new RoomEnvironment();this.envT=pm.fromScene(env,.04);s.environment=this.envT.texture;s.environmentIntensity=o.env??.28;pm.dispose();
   const br=o.brume||[50,190];s.fog=new THREE.Fog(br[2]||o.horizon||'#cfe6ff',br[0],br[1]);
@@ -86,13 +90,20 @@ export class Moteur{
   this.perdu=e=>{e.preventDefault()};r.domElement.addEventListener('webglcontextlost',this.perdu)}
  /** centre la zone d'ombre (à appeler chaque image avec la position du joueur) */
  suit(v){const p=this.portee,k=p*2/1024*4,x=Math.round(v.x/k)*k,z=Math.round(v.z/k)*k;this.soleil.target.position.set(x,v.y||0,z);this.soleil.position.copy(this.soleil.target.position).addScaledVector(this.dirS,p*2.4)}
- regle(){const q=this.q,l=this.soleil;l.castShadow=q>0;const t=q>1?2048:1024;if(l.shadow.mapSize.x!==t){l.shadow.mapSize.set(t,t);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}if(this.comp){this.comp.dispose();this.comp=null}
-  if(q>1&&(this.o.bloom??.35)>0){this.comp=new EffectComposer(this.rendu);this.comp.renderTarget1.samples=2;this.comp.renderTarget2.samples=2;this.pr=new RenderPass(this.scene,this.cam);this.comp.addPass(this.pr);this.comp.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),this.o.bloom??.35,.45,1.15));this.comp.addPass(new OutputPass())}this.w=0;this.taille()}
- taille(){const w=this.zone.clientWidth||1,h=this.zone.clientHeight||1;if(w===this.w&&h===this.h)return;this.w=w;this.h=h;const d=Math.min(devicePixelRatio||1,[.8,1.1,1.5][this.q]);this.rendu.setPixelRatio(d);this.rendu.setSize(w,h,false);if(this.comp){this.comp.setPixelRatio(d);this.comp.setSize(w,h)}this.cam.aspect=w/h;const f=this.o.champ??62;this.cam.fov=this.champLibre?this.cam.fov:w<h&&this.o.elargit!==false?Math.min(95,2*Math.atan(Math.tan(f*Math.PI/360)*Math.min(1.7,h/w*.85))*180/Math.PI):f;this.cam.updateProjectionMatrix();this.part.m.uniforms.h.value=h*d*.9;this.surTaille&&this.surTaille(w,h)}
+ regle(){const q=this.q,l=this.soleil;l.castShadow=q>0;const t=(q>1?2048:1024)*(this.o.ombresFixes?2:1);if(l.shadow.mapSize.x!==t){l.shadow.mapSize.set(t,t);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}if(this.comp){this.comp.dispose();this.comp=null}
+  if(q>1&&(this.o.bloom??.35)>0){this.comp=new EffectComposer(this.rendu);this.comp.renderTarget1.samples=2;this.comp.renderTarget2.samples=2;this.pr=new RenderPass(this.scene,this.cam);this.comp.addPass(this.pr);this.comp.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),this.o.bloom??.35,.45,1.15));this.comp.addPass(new OutputPass())}this.ombreNeuve=true;this.taille(true)}
+ taille(force){const w=this.zone.clientWidth||1,h=this.zone.clientHeight||1;if(force!==true&&w===this.w&&h===this.h)return;this.w=w;this.h=h;const d=Math.max(.4,Math.min(devicePixelRatio||1,[.8,1.1,1.5][this.q],Math.sqrt([1.1e6,2.4e6,4e6][this.q]/(w*h)))*PALIERS[this.pal][0]);this.rendu.setPixelRatio(d);this.rendu.setSize(w,h,false);if(this.comp){this.comp.setPixelRatio(d);this.comp.setSize(w,h)}this.cam.aspect=w/h;const f=this.o.champ??62;this.cam.fov=this.champLibre?this.cam.fov:w<h&&this.o.elargit!==false?Math.min(95,2*Math.atan(Math.tan(f*Math.PI/360)*Math.min(1.7,h/w*.85))*180/Math.PI):f;this.cam.updateProjectionMatrix();this.part.m.uniforms.h.value=h*d*.9;this.surTaille&&this.surTaille(w,h)}
  /** à appeler une fois par image. Baisse seul la qualité si ça rame. */
- rend(dt){this.t+=dt;/* essais sur le PC, onglet cache : 2 images par seconde au plus, pour ne rien faire chauffer (window.IMAGE=1 force une image) */if(ESSAI&&document.hidden&&!window.IMAGE){const h=performance.now();if(h-(this.hR||0)<500){this.part.maj(dt);return}this.hR=h}window.IMAGE=0;this.ciel.material.uniforms.t.value=this.t;this.ciel.position.copy(this.cam.position);this.part.maj(dt);const n=performance.now();if(this.der&&!document.hidden){const e=n-this.der;if(e<250){this.moy=(this.moy||16)*.97+e*.03;this.nb=(this.nb||0)+1;if(this.auto&&this.nb>150&&this.moy>27&&this.q>0){this.q--;this.nb=0;this.moy=16;this.regle()}}}this.der=n;
+ rend(dt){this.t+=dt;/* essais sur le PC, onglet cache : 2 images par seconde au plus, pour ne rien faire chauffer (window.IMAGE=1 force une image) */if(ESSAI&&document.hidden&&!window.IMAGE){const h=performance.now();if(h-(this.hR||0)<500){this.part.maj(dt);return}this.hR=h}window.IMAGE=0;this.ciel.material.uniforms.t.value=this.t;this.ciel.position.copy(this.cam.position);this.part.maj(dt);const n=performance.now();if(this.der&&dt>0&&!document.hidden&&this.auto)this.adapte(n-this.der);this.der=n;
+  const o=this.rendu.shadowMap,f=this.q>1?1:PALIERS[this.pal][1];if(this.ombreNeuve||!this.o.ombresFixes&&++this.ni%f===0){o.needsUpdate=true;this.ombreNeuve=false}
   let s=null;if(this.secousse>.002){s=this.cam.position.clone();const k=this.secousse;this.cam.position.x+=(Math.random()-.5)*k;this.cam.position.y+=(Math.random()-.5)*k;this.cam.position.z+=(Math.random()-.5)*k;this.secousse*=Math.exp(-7*dt)}
   if(this.pr)this.pr.camera=this.cam;if(this.comp)this.comp.render(dt);else this.rendu.render(this.scene,this.cam);if(s)this.cam.position.copy(s)}
+ /** e : temps entre deux images (ms). Descend d'un palier dès que ça passe sous 54 images par seconde, remonte doucement. */
+ adapte(e){const a=this.ad;if(e>200)return;a.s+=e;if(++a.n<a.max)return;const m=this.moy=a.s/a.n;a.s=a.n=0;a.max=40;const va=(p,g)=>{this.pal=p;a.bon=0;a.max=50;this.taille(true);if(g)try{localStorage.setItem('bdg_palier',p)}catch(x){}};
+  if(m>18.6){a.bon=0;if(a.monte){a.monte=0;a.plaf=this.pal;a.att=Math.min(90,a.att*2);va(this.pal+1,1);return}
+   if(a.av&&m>a.av*.95)a.vain++;else a.vain=0;a.av=m;if(a.vain>=3){a.vain=-40;va(1);return} // la carte graphique n'y est pour rien : inutile de flouter l'image
+   if(a.vain>=0&&this.pal<PALIERS.length-1)va(this.pal+1,1);else if(a.vain<0)a.vain++}
+  else{a.av=0;a.monte=0;if(m<17.4&&++a.bon>=a.att&&this.pal>0){a.monte=1;va(this.pal-1,1)}}}
  /** vrai bruitage, plus faible s'il est loin de la caméra */
  son(n,v=1,pos=null,r=1){if(pos){const d=this.cam.position.distanceTo(pos);v*=borne(1.15-d/(this.ouie||38),0,1)}if(v>.02&&window.Bruit)Bruit(n,Math.min(1,v),r)}
  /** position écran (pixels) d'un point 3D, ou null s'il est derrière */
@@ -107,13 +118,3 @@ export class Moteur{
 }
 /** étiquette (pseudo) toujours face caméra */
 export function etiquette(t,c='#fff',h=.34){const k=document.createElement('canvas'),g=k.getContext('2d');g.font='900 44px "Trebuchet MS",sans-serif';const w=Math.ceil(g.measureText(t).width)+36;k.width=w;k.height=64;g.font='900 44px "Trebuchet MS",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=10;g.strokeStyle='#120d1f';g.strokeText(t,w/2,34);g.fillStyle=c;g.fillText(t,w/2,34);const x=new THREE.CanvasTexture(k);x.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:x,depthWrite:false,transparent:true}));s.scale.set(h*w/64,h,1);s.renderOrder=6;return s}
-
-function style(){if(document.getElementById('css3d'))return;const s=document.createElement('style');s.id='css3d';s.textContent=`
-.zone3d{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.c3d{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
-.hud3d{position:absolute;inset:0;pointer-events:none;z-index:2;font-family:"Trebuchet MS",Verdana,sans-serif;font-weight:700;color:#fff}.hud3d .clic{pointer-events:auto}
-.annonce3d{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);text-align:center;width:94%;animation:a3d .28s cubic-bezier(.2,1.6,.5,1)}.annonce3d b{display:block;font:900 clamp(38px,9vmin,92px)/1 Impact,"Arial Black","Roboto Condensed",sans-serif;-webkit-text-stroke:10px #111;paint-order:stroke fill;letter-spacing:1px}.annonce3d span{display:inline-block;margin-top:12px;background:#0b1626d8;border-radius:20px;padding:5px 18px;font-size:clamp(14px,2.6vmin,20px)}.annonce3d.part{opacity:0;transition:opacity .3s}@keyframes a3d{from{transform:translate(-50%,-50%) scale(1.7);opacity:0}}
-.fil3d{position:absolute;right:10px;top:10px;text-align:right}.fil3d p{background:#0b1626d0;border-radius:10px;padding:4px 12px;margin:0 0 4px auto;width:fit-content;font-size:14px}
-.tac3d{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:4px solid #111;background:#0b2440b8;color:#fff;display:grid;place-items:center;font:900 15px Impact,"Arial Black",sans-serif;box-shadow:inset 0 3px 0 #ffffff35}.tac3d.app{background:#ffd21f;color:#141a24;transform:scale(.93)}.tac3d.gros{background:#d92b20cc}
-.man3d{position:absolute;width:124px;height:124px;margin:-62px;border-radius:50%;border:4px solid #ffffff70;background:#0b162650}.man3d i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#ffffffc8;border:4px solid #111}
-.inv3d{position:absolute;left:50%;bottom:max(26%,128px);transform:translateX(-50%);background:#ffd21f;color:#141a24;border:4px solid #111;border-radius:14px;padding:9px 18px;font-size:16px;white-space:nowrap}
-@media(prefers-reduced-motion:reduce){.annonce3d{animation:none}}`;document.head.append(s)}

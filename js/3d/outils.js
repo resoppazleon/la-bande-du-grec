@@ -1,0 +1,13 @@
+// Petites fonctions et style communs aux jeux 3D et au jeu en pixels (sans charger le moteur 3D).
+export const borne=(v,a,b)=>v<a?a:v>b?b:v,melange=(a,b,t)=>a+(b-a)*t,lisse=(a,b,v,dt)=>a+(b-a)*(1-Math.exp(-v*dt));
+export const angle=(a,b)=>{let d=(b-a)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
+/** feuille de style des affichages posés sur le jeu */
+export function style(){if(document.getElementById('css3d'))return;const s=document.createElement('style');s.id='css3d';s.textContent=`
+.zone3d{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.c3d{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;touch-action:none}
+.hud3d{position:absolute;inset:0;pointer-events:none;z-index:2;font-family:"Trebuchet MS",Verdana,sans-serif;font-weight:700;color:#fff}.hud3d .clic{pointer-events:auto}
+.annonce3d{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);text-align:center;width:94%;animation:a3d .28s cubic-bezier(.2,1.6,.5,1)}.annonce3d b{display:block;font:900 clamp(38px,9vmin,92px)/1 Impact,"Arial Black","Roboto Condensed",sans-serif;-webkit-text-stroke:10px #111;paint-order:stroke fill;letter-spacing:1px}.annonce3d span{display:inline-block;margin-top:12px;background:#0b1626d8;border-radius:20px;padding:5px 18px;font-size:clamp(14px,2.6vmin,20px)}.annonce3d.part{opacity:0;transition:opacity .3s}@keyframes a3d{from{transform:translate(-50%,-50%) scale(1.7);opacity:0}}
+.fil3d{position:absolute;right:10px;top:10px;text-align:right}.fil3d p{background:#0b1626d0;border-radius:10px;padding:4px 12px;margin:0 0 4px auto;width:fit-content;font-size:14px}
+.tac3d{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:4px solid #111;background:#0b2440b8;color:#fff;display:grid;place-items:center;font:900 15px Impact,"Arial Black",sans-serif;box-shadow:inset 0 3px 0 #ffffff35}.tac3d.app{background:#ffd21f;color:#141a24;transform:scale(.93)}.tac3d.gros{background:#d92b20cc}
+.man3d{position:absolute;width:124px;height:124px;margin:-62px;border-radius:50%;border:4px solid #ffffff70;background:#0b162650}.man3d i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#ffffffc8;border:4px solid #111}
+.inv3d{position:absolute;left:50%;bottom:max(26%,128px);transform:translateX(-50%);background:#ffd21f;color:#141a24;border:4px solid #111;border-radius:14px;padding:9px 18px;font-size:16px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.annonce3d{animation:none}}`;document.head.append(s)}

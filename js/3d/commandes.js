@@ -1,5 +1,5 @@
 // Commandes communes : clavier (AZERTY et QWERTY), souris, écran tactile et manette. Même résultat pour tous.
-import {borne} from './moteur.js';
+import {borne} from './outils.js';
 const IC={manette:['A','B','X','Y','LB','RB','LT','RT','SELECT','START','L3','R3','HAUT','BAS','GAUCHE','DROITE']};
 /**
  * new Commandes(zone, {regard:true|false, verrou:true (souris capturée, jeux de tir/3e personne), sens:1,
