@@ -97,3 +97,18 @@ window.Bruit=(n,v=1,r=1,ecart=45,o)=>{if(window.MUET&&MUET())return;const s=SON[
  const q=a.createBufferSource(),k=a.createGain();q.buffer=B;q.playbackRate.value=r;k.gain.value=v*(window.VOLB?VOLB():1);let f=q;if(o&&o.coupe<15000){const l=a.createBiquadFilter();l.type='lowpass';l.frequency.value=o.coupe;l.Q.value=.4;f.connect(l);f=l}f.connect(k);f=k;if(o&&o.pan&&a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=o.pan;f.connect(p);f=p}f.connect(sortie);voix++;q.onended=()=>{voix--;f.disconnect()};q.start(a.currentTime+(o&&o.retard||0),s[0],s[1])};
 Bruit.armes=chargeArmes;
 }
+
+// ---------- Clavier : les touches sont toujours lues par leur PLACE (ZQSD et WASD marchent pareil), ici on trouve juste la lettre à écrire à l'écran ----------
+window.Clavier=(()=>{const D={azerty:{KeyQ:'A',KeyA:'Q',KeyW:'Z',KeyZ:'W',Semicolon:'M',KeyM:','},qwertz:{KeyY:'Z',KeyZ:'Y'},qwerty:{}};let plan=null,appris='';const lis=()=>{try{return localStorage.getItem('bdg_clavier')||''}catch(e){return''}};let choix=lis();
+ const l=(navigator.language||'').toLowerCase(),devine=/^fr(-fr)?$|^fr-(be|mc|re|gp|mq)/.test(l)?'azerty':/^(de|cs|hu|sk|sl|hr)|^fr-(ch|lu)/.test(l)?'qwertz':'qwerty';
+ try{navigator.keyboard&&navigator.keyboard.getLayoutMap&&navigator.keyboard.getLayoutMap().then(m=>{plan=m}).catch(()=>{})}catch(e){}
+ addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase(),c=e.code;if(k.length!==1||e.altKey||e.ctrlKey)return;if(c==='KeyQ'&&k==='a'||c==='KeyW'&&k==='z'||c==='KeyA'&&k==='q')appris='azerty';else if(c==='KeyY'&&k==='z'||c==='KeyZ'&&k==='y')appris='qwertz';else if(c==='KeyQ'&&k==='q'||c==='KeyW'&&k==='w'||c==='KeyA'&&k==='a'){if(appris!=='qwertz')appris='qwerty'}},true);
+ const t={get type(){if(D[choix])return choix;if(appris)return appris;if(plan){const w=plan.get('KeyW'),y=plan.get('KeyY');if(w)return w==='z'?'azerty':y==='z'?'qwertz':'qwerty'}return devine},get choix(){return choix},
+  met(v){choix=v||'';try{v?localStorage.setItem('bdg_clavier',v):localStorage.removeItem('bdg_clavier')}catch(e){}},
+  /** lettre écrite sur la touche placée en c (« KeyW » donne Z sur un clavier français) */
+  nom(c){const d=D[t.type][c];if(d)return d;if(!D[choix]&&plan&&/^Key/.test(c)&&plan.get(c))return plan.get(c).toUpperCase();return c.replace(/^(Key|Digit)/,'')},
+  get depl(){return ['KeyW','KeyA','KeyS','KeyD'].map(t.nom).join('')},
+  /** remplace ZQSD et les lettres marquées {KeyE} dans un texte d'aide */
+  texte(s){return String(s||'').replace(/ZQSD/g,t.depl).replace(/\{((?:Key|Digit)\w)\}/g,(x,c)=>t.nom(c))}};return t})();
+/** vrai si le navigateur dessine la 3D sans la carte graphique (accélération coupée) : tout rame, même sur un gros PC */
+window.sansCarte=(()=>{let r=null;return()=>{if(r!==null)return r;r=false;try{const g=document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl');if(!g)return r;const x=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER));r=/swiftshader|llvmpipe|software|softpipe|basic render/i.test(n);const p=g.getExtension('WEBGL_lose_context');p&&p.loseContext()}catch(e){}return r}})();

@@ -2,7 +2,7 @@
 import {borne} from './outils.js';
 import {MoteurPixel} from './pixel.js';
 import {Commandes} from './commandes.js';
-import {DT,DUREE,VIES,TERRAINS,Arene,combattant,vide} from './choc_combat.js';
+import {DT,VIES,TERRAINS,Arene,combattant,vide} from './choc_combat.js';
 import {HEROS,IDS,CLES,TIRS} from './choc_heros.js';
 import {Bot} from './choc_bots.js';
 import {decor} from './choc_fonds.js';
@@ -29,9 +29,10 @@ const CSS=`.choc-mot{position:absolute;left:0;top:0;font:900 22px/1 Impact,"Aria
 const h=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;for(const x of k)if(x!==null&&x!==undefined)e.append(x);return e},image=(n,g)=>{const i=new Image();i.src=portrait(n,g);i.alt='';return i};
 export function cree(R){
  if(!document.getElementById('css-choc')){const s=document.createElement('style');s.id='css-choc';s.textContent=CSS;document.head.append(s)}
+ const DUREE=[90,180,300][Number.isInteger(R.opt.dur)?borne(R.opt.dur,0,2):1];
  const TAG=R.rnd()*1e9|0,te=borne(R.opt.carte|0,0,2),niv=borne(R.opt.niv??1,0,3),M=new MoteurPixel(R);
- const cmd=new Commandes(R.zone,{boutons:[{id:'saut',nom:'SAUT',touches:['Space','KeyN'],pad:[0,3],tactile:{d:26,b:116,t:74}},{id:'frappe',nom:'FRAPPE',touches:['KeyJ','KeyX'],pad:[2],tactile:{d:18,b:22,t:86,gros:1}},{id:'spe',nom:'SPÉCIAL',touches:['KeyK','KeyC'],pad:[1],tactile:{d:112,b:16,t:74}},{id:'garde',nom:'GARDE',touches:['KeyL','KeyV','ShiftLeft','ShiftRight'],pad:[5,7],tactile:{d:110,b:98,t:62}},{id:'prise',nom:'PRISE',touches:['KeyU','KeyB'],pad:[4],tactile:{d:194,b:16,t:56}},{id:'fort',nom:'FORT',touches:['KeyI','KeyG'],pad:[6],tactile:{d:180,b:82,t:56}}]});
- const sur={},A=new Arene({terrain:te,maitre:R.chef,sur}),D=decor(M,te,A),J=R.joueurs.slice(0,4),nb=Math.max(J.length,[2,3,4][R.opt.nb??2]||4),iMoi=R.spect?-1:J.findIndex(j=>j.id===R.moi);
+ const cmd=new Commandes(R.zone,{boutons:[{id:'saut',nom:'SAUT',touches:['Space','KeyN'],pad:[0,3],tactile:{d:26,b:116,t:74}},{id:'frappe',nom:'FRAPPE',touches:['KeyJ','KeyX'],souris:0,pad:[2],tactile:{d:18,b:22,t:86,gros:1}},{id:'spe',nom:'SPÉCIAL',touches:['KeyK','KeyC'],souris:2,pad:[1],tactile:{d:112,b:16,t:74}},{id:'garde',nom:'GARDE',touches:['KeyL','KeyV','ShiftLeft','ShiftRight'],pad:[5,7],tactile:{d:110,b:98,t:62}},{id:'prise',nom:'PRISE',touches:['KeyU','KeyB'],pad:[4],tactile:{d:194,b:16,t:56}},{id:'fort',nom:'FORT',touches:['KeyI','KeyG'],pad:[6],tactile:{d:180,b:82,t:56}}]});
+ const sur={},A=new Arene({terrain:te,maitre:R.chef,sur}),D=decor(M,te,A),J=R.joueurs.slice(0,4),nb=R.bots===false?J.length:Math.max(J.length,[2,3,4][R.opt.nb??2]||4),iMoi=R.spect?-1:J.findIndex(j=>j.id===R.moi);
  let mort=false,ph='choix',tp=0,acc=0,al=0,envoi=0,no=0,fini=false,conf=0,moi=null,bots=[],der='',attente={},choix=Math.max(0,IDS.indexOf(R.mem.h||R.heros)),pret=false,eli=0;const V=new Vue(M,A,te,{moi:iMoi,cmd,decor:D,fil:surKo});V.noms=false;
  // ---------- Choix du héros ----------
  const zc=h('div','choc-choix'),titre=h('h2','','CHOISIS TON HÉROS'),gr=h('div','choc-gr'),fiche=h('div','choc-f'),go=h('button','choc-go','COMBATTRE');
@@ -51,7 +52,7 @@ export function cree(R){
   l.forEach((k,i)=>{const j=J[i],id=IDS[k],c=combattant(i,id,j?{id:j.id,n:j.n,k:j.k,local:j.id===R.moi&&!R.spect}:{n:R.ligne?BOTS[(TAG+i)%BOTS.length]:noms[i],bot:true,niv,local:R.chef});if(vus[id]!==undefined)c.teinte=TEINTES[vus[id]%3];vus[id]=(vus[id]??-1)+1;A.ajoute(c);prepare(c);if(c.bot)bots.push(new Bot(A,c,niv))});
   moi=A.c[iMoi]||null;V.equipe();A.T=-3.4;acc=0;M.hud.append(temps,bas,aide);P=A.c.map(c=>{const b=h('b','','0%'),v=h('i',''),e=h('div','choc-j',image(c.h,1),h('div','',b,h('span','',c.n)),v);e.style.setProperty('--c',CJ[c.i]);bas.append(e);return{c,e,b,v,p:-1,k:-1}});aides();cadre()}
  function prepare(c){Object.assign(c,{nx:c.x,ny:c.y,nvx:0,nvy:0,erx:0,ery:0,age:0,pend:0,solN:c.sol,tM:0})}
- function aides(){const n=x=>h('b','',cmd.nom(x)),l=(...k)=>h('div','',...k);aide.textContent='';if(!moi){aide.append('Tu regardes ce combat');return}aide.append(l(cmd.source==='tactile'?'Glisse à gauche':cmd.source==='manette'?'Stick':'ZQSD ou flèches',' : bouger. ',n('saut'),' : sauter, deux fois en l\'air'),l(n('frappe'),' : frapper. ',n('spe'),' : coup spécial (avec une direction)'),l(n('garde'),' : bouclier. ',n('prise'),' : attraper et lancer'))}
+ function aides(){const n=x=>h('b','',cmd.nom(x)),l=(...k)=>h('div','',...k);aide.textContent='';if(!moi){aide.append('Tu regardes ce combat');return}aide.append(l(cmd.source==='tactile'?'Glisse à gauche':cmd.source==='manette'?'Stick':Clavier.depl+' ou flèches',' : bouger. ',n('saut'),' : sauter, deux fois en l\'air'),l(n('frappe'),' : frapper. ',n('spe'),' : coup spécial (avec une direction)'),l(n('garde'),' : bouclier. ',n('prise'),' : attraper et lancer'))}
  function cadre(){const t=cmd.source==='tactile';M.hud.classList.toggle('choc-hautbas',t);const g=ph==='choix';V.basPx=g?0:t?(M.h>M.w?170:0):84;V.hautPx=g?0:t?(M.h>M.w?98:14):40}
  cmd.surSource=()=>{cadre();if(ph==='jeu')aides()};
  function surKo(e){const c=e.c,a=e.par>=0?A.c[e.par]:null;c.tM=A.T;if(ph==='jeu')M.fil(a?a.n+' éjecte '+c.n:c.n+' tombe tout seul');if(ph==='jeu'&&e.fini&&A.vivants().length>1){M.annonce(c===moi?'ÉLIMINÉ !':c.n.toUpperCase()+' EST ÉLIMINÉ',c===moi&&R.ligne?'Regarde la fin du combat':'',1.6,'#ff8f87')}if(c===moi||a===moi)points()}

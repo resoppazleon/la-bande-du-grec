@@ -27,7 +27,14 @@ let base=null;const ouvreBase=()=>base||(base=new Promise(r=>{try{const q=indexe
 const lit=async k=>{const b=await ouvreBase();if(!b)return;return new Promise(r=>{try{const q=b.transaction('k').objectStore('k').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()}catch(e){r()}})};
 const ecrit=async(k,v)=>{const b=await ouvreBase();if(!b)return false;return new Promise(r=>{try{const t=b.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch(e){r(false)}})};
 let mien={};try{mien=JSON.parse(localStorage.getItem('bdg_monde_moi'))||{}}catch(e){}
-const gardeMien=()=>{try{localStorage.setItem('bdg_monde_moi',JSON.stringify(mien))}catch(e){}};
+let mienT=0;const gardeMien=()=>{try{localStorage.setItem('bdg_monde_moi',JSON.stringify(mien))}catch(e){}clearTimeout(mienT);mienT=setTimeout(()=>ecrit('c|bdg_monde_moi',mien),1500)};
+if(!Object.keys(mien).length)lit('c|bdg_monde_moi').then(c=>{if(!c||typeof c!=='object')return;for(const k in c)if(!mien[k])mien[k]={...c[k],ok:0};gardeMien();enAttente=true});
+/** deuxième copie de la mémoire du site, dans l'autre coffre du navigateur */
+M.copie=(k,v)=>ecrit('c|'+k,JSON.parse(JSON.stringify(v)));M.relit=k=>lit('c|'+k);
+M.exporte=async()=>{let cle=null;try{cle=JSON.parse(localStorage.getItem('bdg_cle'))}catch(e){}return{scores:mien,cle}};
+/** reprend un fichier de sauvegarde : meilleurs scores des deux, et la même clé si le fichier l'a (donc la même ligne au classement) */
+M.reprend=async d=>{const s=d.scores&&typeof d.scores==='object'?d.scores:{};for(const k in s){const a=s[k],b=mien[k];if(a&&Number.isFinite(a.s)&&(!b||k.includes('.c|')?!b:a.s>b.s))mien[k]={s:a.s,d:+a.d||Date.now(),x:typeof a.x==='string'?a.x:'',w:+a.w||0,ok:0}}for(const k in mien)mien[k].ok=0;try{localStorage.setItem('bdg_monde_moi',JSON.stringify(mien))}catch(e){}await ecrit('c|bdg_monde_moi',mien);
+ const l=d.cle;if(l&&l.d&&l.x&&l.y){const p=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:l.x,y:l.y,d:l.d},EC,false,['sign']);localStorage.setItem('bdg_cle',JSON.stringify({kty:'EC',crv:'P-256',x:l.x,y:l.y,d:l.d}));await ecrit('cle',{priv:p,pub:xy(l)})}};
 
 // ---------- Clé du joueur ----------
 let priv=null,pub='',uid='';
@@ -38,8 +45,8 @@ const pret=(async()=>{if(!window.crypto||!crypto.subtle)return false;try{
   let c=await lit('cle');
   if(!c||!c.priv||!c.pub){let l=null;try{l=JSON.parse(localStorage.getItem('bdg_cle'))}catch(e){}
    if(l&&l.d)c={priv:await crypto.subtle.importKey('jwk',l,EC,false,['sign']),pub:xy(l)};
-   else{const k=await crypto.subtle.generateKey(EC,false,['sign','verify']);c={priv:k.privateKey,pub:xy(await crypto.subtle.exportKey('jwk',k.publicKey))};
-    if(!await ecrit('cle',c)){const k2=await crypto.subtle.generateKey(EC,true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',k2.privateKey);try{localStorage.setItem('bdg_cle',JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d}));c={priv:k2.privateKey,pub:xy(j)}}catch(e){}}}}
+   else{const k=await crypto.subtle.generateKey(EC,true,['sign','verify']),j=await crypto.subtle.exportKey('jwk',k.privateKey);c={priv:k.privateKey,pub:xy(j)};try{localStorage.setItem('bdg_cle',JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d}))}catch(e){}}
+   await ecrit('cle',c)} // gardée à deux endroits : si l'un est vidé, l'autre la rend
   priv=c.priv;pub=c.pub;uid=await uidDe(pub);return true}catch(e){console.warn('Classement mondial indisponible',e);return false}})();
 
 // ---------- Lignes : [clé, signature, pseudo, héros, chapeau, niveau, score, date, détail] ----------
@@ -139,7 +146,8 @@ M.propose=(j,s,x='',per)=>{s=Math.round(+s);if(!connu(j)||!Number.isFinite(s)||s
 M.refaitProfil=()=>{for(const p of['s','t']){const c=mien['_tous|'+p];if(c){c.d=Date.now();c.ok=0;pousse('_tous',p)}}gardeMien();for(const k in mien)if(!mien[k].ok)enAttente=true};
 let enAttente=true,derS=0; // au démarrage, on renvoie tranquillement ce qui n'était pas encore parti
 function suivant(t){if(!enAttente||t-derS<5000||!Net.connecte||!M.profil)return;derS=t;const k=Object.keys(mien).find(k=>!mien[k].ok&&(!mien[k].t||t-mien[k].t>60000));if(!k){enAttente=false;return}mien[k].t=t;const[j,p]=k.split('|');if(connu(j))pousse(j,p);else delete mien[k]}
-M.demarre=()=>{if(lesOrdres||!window.crypto||!crypto.subtle)return;for(const k in mien)delete mien[k].t;lesOrdres=new Ordres('_o');lesOrdres.suis();enAttente=true};
+M.demarre=()=>{if(lesOrdres||!window.crypto||!crypto.subtle)return;const T0=Date.now();for(const k in mien){const c=mien[k];delete c.t;if(c.ok&&!(T0-(c.r||0)<2e7)){c.ok=0;c.r=T0}} // toutes les 6 h environ, on revérifie que chaque record est toujours au classement et on le remet sinon
+  gardeMien();lesOrdres=new Ordres('_o');lesOrdres.suis();enAttente=true};
 
 // ---------- Lecture ----------
 const noms=new Map();

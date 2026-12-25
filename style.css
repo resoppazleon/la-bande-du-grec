@@ -152,3 +152,8 @@ a.btn{text-decoration:none;text-align:center}
 @media(max-width:600px){#fenetre{padding:16px 12px}.carteJ{grid-template-columns:minmax(0,1fr)}.apercu{height:230px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.gainxp{flex-wrap:wrap;justify-content:center}.gainxp .barre{order:3;flex:1 1 100%}}@media(max-width:360px){#barre{gap:5px}#barre button{width:42px}#titrejeu{font-size:18px}#sites a{padding:0 13px;font-size:18px}}
 /* focus bien visible, surtout à la manette */
 button:focus-visible,a:focus-visible,input:focus-visible,body.manette button:focus,body.manette a:focus,body.manette input:focus{outline:5px solid #fff;outline-offset:2px;box-shadow:0 0 0 11px #111}
+/* choix des jeux du tournoi, aide carte graphique */
+.listetour{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.listetour .puce{display:flex;align-items:center;gap:7px}.listetour .puce b:empty{display:none}.listetour .puce b{background:#141a24;color:#ffd21f;border-radius:8px;min-width:22px;padding:1px 5px;text-align:center}
+.etapes{text-align:left;display:grid;gap:8px;margin:12px 0;padding-left:24px;user-select:text}#blibre{display:block;margin:0 0 12px}
+.refus:empty{display:none}.refus{color:#ffd21f}
+@media(min-width:620px){#fenetre .choix{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;margin:8px 0}#fenetre .choix>div{margin:0}#fenetre .choix>p{flex-basis:100%;margin:0}}

@@ -9,7 +9,7 @@ import {ARMES,W,TIRAGE,Modeles} from './batons_armes.js';
 import {ARENES,Arene} from './batons_arenes.js';
 import {graine} from './batons_decors.js';
 import {Cerveau,visee} from './batons_bots.js';
-import {Gouttes,Effets,Tableau,Camera,BUT,calme} from './batons_vue.js';
+import {Gouttes,Effets,Tableau,Camera,BUT,metBut,calme} from './batons_vue.js';
 const n=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?borne(v,a,b):d,ent=(v,a,b,d=0)=>Math.round(n(v,a,b,d)),TAU=Math.PI*2;
 const TON=['#2bff8a','#ff4fc3','#22dcff','#ffffff','#ff8a2a','#b4ff3a'],NOMB={resop:'Resop',waytoto:'Waytoto',mitzer:'Mitzer',purple:'Purple',wotoz:'Wotoz',koro:'Koro',joker:'Joker'};
 const VIVE={purple:'#ff5cf0',joker:'#7fa2ff',resop:'#a04bff'};
@@ -29,7 +29,8 @@ export function cree(R){
   f.nomS=etiquette(o.id===R.moi?'TOI':o.n,o.id===R.moi?'#ffd21f':'#ffffff',.36);f.nomS.material.fog=false;M.scene.add(f.nomS);
   const b=f.barre=new THREE.Group(),q=(w,h,c,z)=>{const e=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,fog:false,toneMapped:false}));e.position.z=z;b.add(e);return e};q(1.02,.17,'#0d0a18',0);f.bv=q(.94,.095,'#5ee86a',.01);M.scene.add(b);F.push(f);return f}
  for(const j of R.joueurs.slice(0,4))ajoute({id:j.id,n:j.n,h:STYLE[j.h]?j.h:'resop',k:CHAPEAUX.includes(j.k)?j.k:'',bot:false});
- {const nb=Math.max(2,F.length,[2,3,4][ent(R.opt&&R.opt.nb,0,2,2)]),l=Object.keys(STYLE).filter(h=>!F.some(f=>f.h===h));while(F.length<nb){const h=l.splice(R.rnd()*l.length|0,1)[0]||'koro',k=CHAPEAUX[R.rnd()*CHAPEAUX.length|0];ajoute({id:'bot'+F.length,n:NOMB[h]+' (bot)',h,k,bot:true})}}
+ metBut([3,5,7][Number.isInteger(R.opt&&R.opt.pts)?Math.max(0,Math.min(2,R.opt.pts)):1]);
+ {const nb=R.bots===false?F.length:Math.max(2,F.length,[2,3,4][ent(R.opt&&R.opt.nb,0,2,2)]),l=Object.keys(STYLE).filter(h=>!F.some(f=>f.h===h));while(F.length<nb){const h=l.splice(R.rnd()*l.length|0,1)[0]||'koro',k=CHAPEAUX[R.rnd()*CHAPEAUX.length|0];ajoute({id:'bot'+F.length,n:NOMB[h]+' (bot)',h,k,bot:true})}}
  const moi=R.spect?null:F.find(f=>f.id===R.moi)||null,tab=new Tableau(M,F,moi);
  const objets=[],proj=[],mines=[];let ar=null,no=0;
  // ---------- État de la manche (le chef décide) ----------
@@ -41,7 +42,7 @@ export function cree(R){
  let souris=false,sx0=0,sy0=0;M.rendu.domElement.style.cursor='crosshair';
  const V=new THREE.Vector3(),V2=new THREE.Vector3();
  // ---------- Aide du début ----------
- let aide=null,tAide=0;function montreAide(){if(!cmd)return;if(!aide){aide=M.el('div','bat-aide')}aide.textContent='';const l=[],s=cmd.source;l.push(s==='tactile'?['','Pouce gauche pour bouger, ',cmd.nom('saut'),' pour sauter (deux fois en l\'air !)']:s==='manette'?['','Bâton gauche pour bouger, ',cmd.nom('saut'),' pour sauter, bâton droit pour viser']:['','ZQSD pour bouger, ',cmd.nom('saut'),' pour sauter, souris pour viser']);l.push(['Ramasse les armes. ',cmd.nom('tire'),' : frapper ou tirer','']);l.push([cmd.nom('garde'),' : garde, au bon moment elle renvoie les tirs','']);
+ let aide=null,tAide=0;function montreAide(){if(!cmd)return;if(!aide){aide=M.el('div','bat-aide')}aide.textContent='';const l=[],s=cmd.source;l.push(s==='tactile'?['','Pouce gauche pour bouger, ',cmd.nom('saut'),' pour sauter (deux fois en l\'air !)']:s==='manette'?['','Bâton gauche pour bouger, ',cmd.nom('saut'),' pour sauter, bâton droit pour viser']:['',Clavier.depl+' pour bouger, ',cmd.nom('saut'),' pour sauter, souris pour viser']);l.push(['Ramasse les armes. ',cmd.nom('tire'),' : frapper ou tirer','']);l.push([cmd.nom('garde'),' : garde, au bon moment elle renvoie les tirs','']);
   l.forEach((q,i)=>{const d=document.createElement('div');q.forEach((x,k)=>{const e=document.createElement(cmd&&x&&(x===cmd.nom('saut')||x===cmd.nom('tire')||x===cmd.nom('garde'))?'b':'span');e.textContent=x;d.append(e)});aide.append(d)});if(M.zone.clientWidth<560){aide.style.whiteSpace='normal';aide.style.width='86%'}else{aide.style.whiteSpace='nowrap';aide.style.width=''}}
  if(cmd){montreAide();tAide=7.5;cmd.surSource=()=>{if(tAide>0)montreAide()}}
 

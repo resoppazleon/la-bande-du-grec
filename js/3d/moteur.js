@@ -18,7 +18,8 @@ export const mobile=()=>matchMedia('(pointer:coarse)').matches;
 let cache=new Map();
 export const garde=(k,f)=>{if(!cache.has(k))cache.set(k,f());return cache.get(k)};
 /** Matière simple. o : r rugosité, m métal, e couleur lumineuse, ei force, t transparence 0..1, plat facettes, carte texture */
-export function mat(c,o={}){return garde('m'+c+JSON.stringify({...o,carte:o.carte&&o.carte.uuid}),()=>new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,transparent:o.t!==undefined,opacity:o.t??1,flatShading:!!o.plat,map:o.carte||null,side:o.double?THREE.DoubleSide:THREE.FrontSide}))}
+export const MOU=!!(window.sansCarte&&window.sansCarte()); // pas de carte graphique : tout est allégé
+export function mat(c,o={}){return garde('m'+c+JSON.stringify({...o,carte:o.carte&&o.carte.uuid}),()=>MOU?new THREE.MeshLambertMaterial({color:c,emissive:o.e??0,emissiveIntensity:o.ei??1,transparent:o.t!==undefined,opacity:o.t??1,flatShading:!!o.plat,map:o.carte||null,side:o.double?THREE.DoubleSide:THREE.FrontSide}):new THREE.MeshStandardMaterial({color:c,roughness:o.r??.75,metalness:o.m??0,emissive:o.e??0,emissiveIntensity:o.ei??1,transparent:o.t!==undefined,opacity:o.t??1,flatShading:!!o.plat,map:o.carte||null,side:o.double?THREE.DoubleSide:THREE.FrontSide}))}
 /** Texture dessinée par le code. genre : herbe pierre bois metal neige sable brique dalle beton tissu. c couleur de base, rx/ry répétitions */
 export function texture(genre,c='#888',rx=1,ry=rx){return garde('t'+genre+c+rx+'/'+ry,()=>{const n=256,k=document.createElement('canvas');k.width=k.height=n;const g=k.getContext('2d');g.fillStyle=c;g.fillRect(0,0,n,n);let s=7;const h=()=>(s=(s*16807)%2147483647)/2147483647;
  const tache=(nb,t0,t1,a,cl)=>{for(let i=0;i<nb;i++){const x=h()*n,y=h()*n,t=t0+h()*(t1-t0);g.fillStyle=h()<.5?`rgba(0,0,0,${a*h()})`:cl||`rgba(255,255,255,${a*h()})`;for(const ox of[0,-n,n])for(const oy of[0,-n,n]){if(x+ox<-t||x+ox>n+t||y+oy<-t||y+oy>n+t)continue;g.beginPath();g.arc(x+ox,y+oy,t,0,7);g.fill()}}};
@@ -68,12 +69,12 @@ class Particules{
  * o : haut/bas/horizon couleurs du ciel, etoiles, brume [près,loin,couleur], soleil [x,y,z] direction, soleilC, soleilI, ambiance (force), champ (fov), portee (taille de la zone d'ombre), bloom (0..1), nuages, ombresFixes (décor immobile : les ombres ne sont calculées qu'au début, ou quand M.ombreNeuve=true)
  */
 // Paliers de vitesse : [finesse de l'image, une ombre toutes les n images]. Le jeu descend ou remonte seul pour rester à 60 images par seconde.
-const PALIERS=[[1,1],[.86,2],[.74,2],[.64,3],[.55,4],[.47,6]];
+const PALIERS=[[1,1],[.86,2],[.74,2],[.64,3],[.55,4],[.47,6]];if(MOU)PALIERS.push([.4,6]);
 export class Moteur{
- constructor(R,o={}){cache=new Map();this.R=R;this.o=o;const z=this.zone=R.zone;this.q=1;try{const s=localStorage.getItem('bdg_qualite');if(s!==null)this.q=+s}catch(e){}this.auto=true;this.pal=0;try{this.pal=borne((+localStorage.getItem('bdg_palier')||0)-1,0,PALIERS.length-1)}catch(e){}this.ad={s:0,n:0,max:70,bon:0,av:0,vain:0,plaf:0,att:12};this.ni=0;
+ constructor(R,o={}){cache=new Map();this.R=R;this.o=o;const z=this.zone=R.zone;this.q=1;try{const s=localStorage.getItem('bdg_qualite');if(s!==null)this.q=+s}catch(e){}if(MOU)this.q=0;this.auto=true;this.pal=0;try{this.pal=borne((+localStorage.getItem('bdg_palier')||0)-1,0,PALIERS.length-1)}catch(e){}this.ad={s:0,n:0,max:70,bon:0,av:0,vain:0,plaf:0,att:12};this.ni=0;
   const r=this.rendu=new THREE.WebGLRenderer({antialias:this.q>0,powerPreference:'high-performance'});r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=o.expo??1;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;r.domElement.className='c3d';z.prepend(r.domElement);
   const s=this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(o.champ??62,1,.05,o.loin??400);this.t=0;this.secousse=0;
-  const pm=new THREE.PMREMGenerator(r),env=new RoomEnvironment();this.envT=pm.fromScene(env,.04);s.environment=this.envT.texture;s.environmentIntensity=o.env??.28;pm.dispose();
+  const pm=new THREE.PMREMGenerator(r),env=new RoomEnvironment();this.envT=pm.fromScene(env,.04);if(!MOU)s.environment=this.envT.texture;s.environmentIntensity=o.env??.28;pm.dispose();
   const br=o.brume||[50,190];s.fog=new THREE.Fog(br[2]||o.horizon||'#cfe6ff',br[0],br[1]);
   this.ciel=new THREE.Mesh(new THREE.SphereGeometry(o.loin?o.loin*.9:350,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{h:{value:new THREE.Color(o.haut||'#2f7fe0')},m:{value:new THREE.Color(o.horizon||'#cfe6ff')},b:{value:new THREE.Color(o.bas||o.horizon||'#cfe6ff')},s:{value:new THREE.Vector3(...(o.soleil||[.5,.8,.35])).normalize()},sc:{value:new THREE.Color(o.soleilC||'#fff1cf')},e:{value:o.etoiles?1:0},n:{value:o.nuages??.5},t:{value:0}},
    vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -82,7 +83,7 @@ export class Moteur{
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
    }`}));this.ciel.frustumCulled=false;this.ciel.renderOrder=-10;s.add(this.ciel);
-  this.hemi=new THREE.HemisphereLight(o.haut||'#bcd9ff',o.sol||'#7a6a55',o.ambiance??.75);s.add(this.hemi);
+  this.hemi=new THREE.HemisphereLight(o.haut||'#bcd9ff',o.sol||'#7a6a55',(o.ambiance??.75)*(MOU?1.25:1));s.add(this.hemi);
   const l=this.soleil=new THREE.DirectionalLight(o.soleilC||'#fff1d8',o.soleilI??2.1);this.dirS=new THREE.Vector3(...(o.soleil||[.5,.8,.35])).normalize();const p=this.portee=o.portee??26;l.castShadow=true;Object.assign(l.shadow.camera,{left:-p,right:p,top:p,bottom:-p,near:1,far:p*5});l.shadow.bias=-.0006;l.shadow.normalBias=.035;s.add(l,l.target);this.suit(new THREE.Vector3());
   this.part=new Particules(s,mobile()?400:800);
   const h=this.hud=document.createElement('div');h.className='hud3d';z.append(h);style();
@@ -92,7 +93,7 @@ export class Moteur{
  suit(v){const p=this.portee,k=p*2/1024*4,x=Math.round(v.x/k)*k,z=Math.round(v.z/k)*k;this.soleil.target.position.set(x,v.y||0,z);this.soleil.position.copy(this.soleil.target.position).addScaledVector(this.dirS,p*2.4)}
  regle(){const q=this.q,l=this.soleil;l.castShadow=q>0;const t=(q>1?2048:1024)*(this.o.ombresFixes?2:1);if(l.shadow.mapSize.x!==t){l.shadow.mapSize.set(t,t);if(l.shadow.map){l.shadow.map.dispose();l.shadow.map=null}}if(this.comp){this.comp.dispose();this.comp=null}
   if(q>1&&(this.o.bloom??.35)>0){this.comp=new EffectComposer(this.rendu);this.comp.renderTarget1.samples=2;this.comp.renderTarget2.samples=2;this.pr=new RenderPass(this.scene,this.cam);this.comp.addPass(this.pr);this.comp.addPass(new UnrealBloomPass(new THREE.Vector2(256,256),this.o.bloom??.35,.45,1.15));this.comp.addPass(new OutputPass())}this.ombreNeuve=true;this.taille(true)}
- taille(force){const w=this.zone.clientWidth||1,h=this.zone.clientHeight||1;if(force!==true&&w===this.w&&h===this.h)return;this.w=w;this.h=h;const d=Math.max(.4,Math.min(devicePixelRatio||1,[.8,1.1,1.5][this.q],Math.sqrt([1.1e6,2.4e6,4e6][this.q]/(w*h)))*PALIERS[this.pal][0]);this.rendu.setPixelRatio(d);this.rendu.setSize(w,h,false);if(this.comp){this.comp.setPixelRatio(d);this.comp.setSize(w,h)}this.cam.aspect=w/h;const f=this.o.champ??62;this.cam.fov=this.champLibre?this.cam.fov:w<h&&this.o.elargit!==false?Math.min(95,2*Math.atan(Math.tan(f*Math.PI/360)*Math.min(1.7,h/w*.85))*180/Math.PI):f;this.cam.updateProjectionMatrix();this.part.m.uniforms.h.value=h*d*.9;this.surTaille&&this.surTaille(w,h)}
+ taille(force){const w=this.zone.clientWidth||1,h=this.zone.clientHeight||1;if(force!==true&&w===this.w&&h===this.h)return;this.w=w;this.h=h;const d=Math.max(MOU?.2:.4,Math.min(devicePixelRatio||1,[.8,1.1,1.5][this.q],Math.sqrt((MOU?4.2e5:[1.1e6,2.4e6,4e6][this.q])/(w*h)))*PALIERS[this.pal][0]);this.rendu.setPixelRatio(d);this.rendu.setSize(w,h,false);if(this.comp){this.comp.setPixelRatio(d);this.comp.setSize(w,h)}this.cam.aspect=w/h;const f=this.o.champ??62;this.cam.fov=this.champLibre?this.cam.fov:w<h&&this.o.elargit!==false?Math.min(95,2*Math.atan(Math.tan(f*Math.PI/360)*Math.min(1.7,h/w*.85))*180/Math.PI):f;this.cam.updateProjectionMatrix();this.part.m.uniforms.h.value=h*d*.9;this.surTaille&&this.surTaille(w,h)}
  /** à appeler une fois par image. Baisse seul la qualité si ça rame. */
  rend(dt){this.t+=dt;/* essais sur le PC, onglet cache : 2 images par seconde au plus, pour ne rien faire chauffer (window.IMAGE=1 force une image) */if(ESSAI&&document.hidden&&!window.IMAGE){const h=performance.now();if(h-(this.hR||0)<500){this.part.maj(dt);return}this.hR=h}window.IMAGE=0;this.ciel.material.uniforms.t.value=this.t;this.ciel.position.copy(this.cam.position);this.part.maj(dt);const n=performance.now();if(this.der&&dt>0&&!document.hidden&&this.auto)this.adapte(n-this.der);this.der=n;
   const o=this.rendu.shadowMap,f=this.q>1?1:PALIERS[this.pal][1];if(this.ombreNeuve||!this.o.ombresFixes&&++this.ni%f===0){o.needsUpdate=true;this.ombreNeuve=false}
@@ -104,11 +105,11 @@ export class Moteur{
    if(a.av&&m>a.av*.95)a.vain++;else a.vain=0;a.av=m;if(a.vain>=3){a.vain=-40;va(1);return} // la carte graphique n'y est pour rien : inutile de flouter l'image
    if(a.vain>=0&&this.pal<PALIERS.length-1)va(this.pal+1,1);else if(a.vain<0)a.vain++}
   else{a.av=0;a.monte=0;if(m<17.4&&++a.bon>=a.att&&this.pal>0){a.monte=1;va(this.pal-1,1)}}}
- /** Vrai bruitage. Avec pos : placé dans le décor (faiblit et s'étouffe avec la distance, vient de la gauche ou de la droite, arrive plus tard, sourd derrière un mur).
+ /** Vrai bruitage. Avec pos : placé dans le décor (faiblit et s'étouffe avec la distance, vient de la gauche ou de la droite, sourd derrière un mur). Pas de retard : deux copies décalées du même bruit s'entendaient comme un écho.
   * o : ref distance où il a perdu la moitié de sa force, portee distance où il s'éteint. M.prox : distance normale entre la caméra et l'action. M.cache(pos) : vrai si un mur sépare. */
- son(n,v=1,pos=null,r=1,o){if(!window.Bruit)return;if(!pos){if(v>.02)Bruit(n,Math.min(1,v),r);return}const c=this.cam.position,x=pos.x-c.x,y=pos.y-c.y,z=pos.z-c.z,d=Math.sqrt(x*x+y*y+z*z)||.01,P=o&&o.portee||this.ouie||38,u=Math.max(0,d-(this.prox??8));
+ son(n,v=1,pos=null,r=1,o){if(!window.Bruit)return;if(!pos){if(v>.02)Bruit(n,Math.min(1,v),r);return}const H=performance.now(),S=this.recents=(this.recents||[]).filter(q=>H-q.t<(this.anti??140));if(S.some(q=>q.n===n&&Math.abs(q.x-pos.x)+Math.abs(q.z-pos.z)<4))return;S.push({n,t:H,x:pos.x,z:pos.z});const c=this.cam.position,x=pos.x-c.x,y=pos.y-c.y,z=pos.z-c.z,d=Math.sqrt(x*x+y*y+z*z)||.01,P=o&&o.portee||this.ouie||38,u=Math.max(0,d-(this.prox??8));
   v*=borne((P*1.1-d)/(P*.35),0,1)/(1+Math.pow(u/(o&&o.ref||P*.2),1.5));if(v<.012)return;const e=this.cam.matrixWorld.elements,cote=(x*e[0]+y*e[1]+z*e[2])/d,dev=-(x*e[8]+y*e[9]+z*e[10])/d;let k=18000*Math.exp(-u/(P*.36))*(dev<0?1+dev*.45:1);if(u>2.5&&this.cache&&this.cache(pos)){k*=.38;v*=.7}
-  Bruit(n,Math.min(1,v),r,45,{pan:borne(cote*.92*Math.min(1,d/2.5),-1,1),coupe:Math.max(380,k),retard:Math.min(.22,u/340),cle:n+Math.round(pos.x/2)+','+Math.round(pos.z/2)})}
+  Bruit(n,Math.min(1,v),r,45,{pan:borne(cote*.92*Math.min(1,d/2.5),-1,1),coupe:Math.max(380,k),cle:n+Math.round(pos.x/2)+','+Math.round(pos.z/2)})}
  /** position écran (pixels) d'un point 3D, ou null s'il est derrière */
  ecran(v){const p=v.clone().project(this.cam);return p.z>1?null:{x:(p.x*.5+.5)*this.w,y:(-p.y*.5+.5)*this.h}}
  /** gros texte au milieu : annonce('MANCHE 1','Premier à 5') */

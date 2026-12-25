@@ -14,11 +14,14 @@ export class Commandes{
   on(window,'keydown',e=>{if(libre(e)||e.ctrlKey||e.metaKey)return;if(document.querySelector('#voile.on'))return;if(/^(Arrow|Space|Tab)/.test(e.code))e.preventDefault();this.k.add(e.code);this.change('clavier');if(!e.repeat)for(const b of this.B)if((b.touches||[]).includes(e.code))this.tap.add(b.id)});
   on(window,'keyup',e=>this.k.delete(e.code));on(window,'blur',()=>this.vide());
   on(this.cv,'contextmenu',e=>e.preventDefault());
-  on(this.cv,'pointerdown',e=>{if(!this.actif)return;const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();if(e.pointerType==='touch'){this.change('tactile');this.doigt(e);return}this.change('clavier');if(o.verrou&&!this.verrouille){this.prendSouris();if(document.pointerLockElement===undefined)return;this.sou.add(e.button);this.prem=true;return}this.sou.add(e.button);for(const b of this.B)if(b.souris===e.button)this.tap.add(b.id)});
-  on(window,'pointerup',e=>{this.sou.delete(e.button);this.leve(e)});on(window,'pointercancel',e=>this.leve(e));
+  on(this.cv,'pointerdown',e=>{if(!this.actif)return;const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();if(e.pointerType==='touch'){this.tT=performance.now();this.change('tactile');this.doigt(e)}});
+  // Souris : mousedown et non pointerdown, sinon le 2e bouton (tirer pendant qu'on vise) n'est jamais signalé par le navigateur.
+  on(this.cv,'mousedown',e=>{if(!this.actif||performance.now()-(this.tT||-1e9)<900)return;e.preventDefault();const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();this.change('clavier');if(o.verrou&&!this.verrouille&&!this.refus){this.prendSouris();if(document.pointerLockElement===undefined)return;this.sou.add(e.button);if(e.button===0)this.prem=true;return}this.sou.add(e.button);for(const b of this.B)if(b.souris===e.button)this.tap.add(b.id)});
+  on(window,'mouseup',e=>this.sou.delete(e.button));on(window,'mousemove',e=>{if(this.sou.size)for(const[b,m]of[[0,1],[1,4],[2,2]])if(!(e.buttons&m))this.sou.delete(b)});on(window,'auxclick',e=>{if(this.verrouille)e.preventDefault()});
+  on(window,'pointerup',e=>{if(e.pointerType==='touch')this.tT=performance.now();this.leve(e)});on(window,'pointercancel',e=>this.leve(e));
   on(window,'pointermove',e=>{if(e.pointerType==='touch'){this.bouge(e);return}if(!this.actif)return;const r=this.cv.getBoundingClientRect();this.sx=(e.clientX-r.left)/r.width*2-1;this.sy=-((e.clientY-r.top)/r.height*2-1);if(o.regard&&(this.verrouille||!o.verrou&&this.sou.size||this.refus&&this.sou.size)){this.dx+=borne(e.movementX||0,-180,180);this.dy+=borne(e.movementY||0,-180,180)}});
   on(window,'bdg_sens',()=>{this.sens=(o.sens||1)*(+localStorage.getItem('bdg_sens')||1)});
-  on(document,'pointerlockchange',()=>{const v=this.verrouille;this.sou.clear();this.invite(!v);if(this.surVerrou)this.surVerrou(v)});on(document,'pointerlockerror',()=>{this.refus=true;this.invite(false)});
+  on(document,'pointerlockchange',()=>{const v=this.verrouille;if(v){this.eu=true;this.nref=0}else this.sou.clear();this.invite(!v);if(this.surVerrou)this.surVerrou(v)});
   on(this.cv,'wheel',e=>{e.preventDefault();this.molette=(this.molette||0)+Math.sign(e.deltaY)},{passive:false});
   this.tac=document.createElement('div');this.tac.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:3';zone.append(this.tac);
   this.man=document.createElement('div');this.man.className='man3d';this.man.innerHTML='<i></i>';this.man.style.display='none';this.tac.append(this.man);this.el={};
@@ -27,13 +30,15 @@ export class Commandes{
   this.inv=document.createElement('div');this.inv.className='inv3d';this.inv.textContent='Clique dans le jeu pour jouer';this.inv.style.display='none';zone.append(this.inv);
   this.montre();if(o.verrou&&this.source!=='tactile')this.invite(true)}
  get verrouille(){return document.pointerLockElement===this.cv}
- prendSouris(){try{const p=this.cv.requestPointerLock();p&&p.catch&&p.catch(()=>{this.refus=true;this.invite(false)})}catch(e){this.refus=true}}
+ /** capture la souris, sans l'accélération de Windows si le navigateur sait le faire. Juste après Échap il refuse : on réessaie. */
+ prendSouris(brut=true){const rate=()=>{if(brut)return this.prendSouris(false);this.nref=(this.nref||0)+1;if(!this.eu&&this.nref>2){this.refus=true;this.invite(false);return}if(this.nref<5)setTimeout(()=>{if(this.actif&&!this.verrouille&&this.z.isConnected&&!document.querySelector('#voile.on'))this.prendSouris(false)},450);else this.nref=0};
+  try{const p=this.cv.requestPointerLock(brut?{unadjustedMovement:true}:undefined);p&&p.catch&&p.catch(rate)}catch(e){rate()}}
  lacheSouris(){if(this.verrouille)document.exitPointerLock()}
  invite(o){this.inv.style.display=o&&this.o.verrou&&this.actif&&this.source==='clavier'&&!this.verrouille&&!this.refus?'':'none'}
  change(s){if(s===this.source)return;this.source=s;this.montre();this.surSource&&this.surSource(s)}
  montre(){this.tac.style.display=this.source==='tactile'?'':'none';this.invite(true)}
  /** nom du bouton à afficher dans les aides selon ce que le joueur utilise */
- nom(id){const b=this.B.find(x=>x.id===id);if(!b)return'';if(this.source==='manette')return IC.manette[(b.pad||[0])[0]];if(this.source==='tactile')return b.tactile&&b.tactile.nom||b.nom;if(b.souris===0)return'Clic';if(b.souris===2)return'Clic droit';const c=(b.touches||[''])[0];return({Space:'Espace',ShiftLeft:'Maj',ControlLeft:'Ctrl',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'})[c]||c.replace(/^(Key|Digit)/,'')}
+ nom(id){const b=this.B.find(x=>x.id===id);if(!b)return'';if(this.source==='manette')return IC.manette[(b.pad||[0])[0]];if(this.source==='tactile')return b.tactile&&b.tactile.nom||b.nom;if(b.souris===0)return'Clic';if(b.souris===2)return'Clic droit';const c=(b.touches||[''])[0];return({Space:'Espace',ShiftLeft:'Maj',ControlLeft:'Ctrl',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'})[c]||(window.Clavier?Clavier.nom(c):c.replace(/^(Key|Digit)/,''))}
  vide(){this.k.clear();this.sou.clear();this.tap.clear();this.tenu={};this.doigts.clear();this.man.style.display='none';this.manI=null}
  /** coupe les commandes (pause, menu, fin) */
  active(o){this.actif=o;this.vide();if(!o){this.lacheSouris()}this.invite(o)}
@@ -47,6 +52,6 @@ export class Commandes{
   const pads=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const q of pads)if(q&&q.connected&&q.mapping==='standard'){gp=q;break}if(!gp)for(const q of pads)if(q&&q.connected&&q.axes.length>=2){gp=q;break}this.gp=gp;const z=(v,m=.17)=>Math.abs(v)<m?0:(v-Math.sign(v)*m)/(1-m);
   if(gp){const a=gp.axes.map(v=>z(v)),bp=i=>gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.4);if(a.some(v=>Math.abs(v)>.25)||gp.buttons.some(b=>b.pressed))this.change('manette');s.x+=a[0]||0;s.y-=a[1]||0;if(this.o.croix!==false){s.x+=(bp(15)?1:0)-(bp(14)?1:0);s.y+=(bp(12)?1:0)-(bp(13)?1:0)}const c=v=>Math.sign(v)*v*v;s.rx-=c(a[2]||0)*3.4*dt*this.sens;s.ry-=c(a[3]||0)*2.4*dt*this.sens;this.bp=bp}else this.bp=null;
   const l=Math.hypot(s.x,s.y);if(l>1){s.x/=l;s.y/=l}
-  for(const b of this.B){const h=(b.touches||[]).some(q=>this.k.has(q))||b.souris!=null&&this.sou.has(b.souris)&&!this.prem||this.tenu[b.id]!==undefined||!!this.bp&&(b.pad||[]).some(this.bp),q=(this.anc||{})[b.id];s.t[b.id]=!!h;s.p[b.id]=h&&!q||this.tap.has(b.id);s.r[b.id]=!h&&!!q}if(this.prem&&!this.sou.size)this.prem=false;this.tap.clear();this.anc=s.t;return s}
+  for(const b of this.B){const h=(b.touches||[]).some(q=>this.k.has(q))||b.souris!=null&&this.sou.has(b.souris)&&!(this.prem&&b.souris===0)||this.tenu[b.id]!==undefined||!!this.bp&&(b.pad||[]).some(this.bp),q=(this.anc||{})[b.id];s.t[b.id]=!!h;s.p[b.id]=h&&!q||this.tap.has(b.id);s.r[b.id]=!h&&!!q}if(this.prem&&!this.sou.has(0))this.prem=false;this.tap.clear();this.anc=s.t;return s}
  detruit(){this.lacheSouris();for(const f of this.ab)f();this.tac.remove();this.inv.remove()}
 }

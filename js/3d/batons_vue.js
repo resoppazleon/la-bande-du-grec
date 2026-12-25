@@ -27,7 +27,7 @@ export class Effets{
   for(const m of this.mots.values())if(m.t<1){m.t+=dt*1.35;const u=Math.min(1,m.t),k=(u<.18?.4+u/.18*.95:1.35-Math.min(.3,(u-.18)*1.3))*m.e;m.s.scale.set(m.l*k,k,1);m.s.position.set(m.x,m.y+u*.7,1.4);m.s.material.rotation=m.a;m.s.material.opacity=u>.65?1-(u-.65)/.35:1;m.s.visible=u<1}}
 }
 // ---------- Tableau des joueurs ----------
-export const BUT=7;
+export let BUT=7;export const metBut=n=>{BUT=n};
 export class Tableau{
  constructor(M,F,moi){css();this.M=M;M.hud.classList.add('bat-h');const z=this.z=M.el('div','bat-haut');z.dataset.n=F.length;this.l=F.map(f=>{const d=document.createElement('div');d.className='bat-j'+(f===moi?' moi':'');d.style.setProperty('--c',f.coul);const i=new Image();i.src='img/'+(STYLE[f.h]?f.h:'resop')+'.webp';i.alt='';const p=document.createElement('b');p.textContent='0';const n=document.createElement('span');n.textContent=f===moi?'TOI':f.n;const v=document.createElement('i'),u=document.createElement('u');v.append(u);const s=document.createElement('em');for(let k=0;k<BUT;k++)s.append(document.createElement('s'));d.append(i,p,n,v,s);z.append(d);return{d,p,u,s,pv:-1,pt:0,mo:null}});
   this.arme=M.el('div','bat-arme');this.fl=F.map(f=>{const e=M.el('div','bat-fleche');e.style.setProperty('--c',f.coul);return e});this.nb=[];for(let i=0;i<10;i++){const e=M.el('div','bat-nb');this.nb.push({e,t:9})}this.k=0}

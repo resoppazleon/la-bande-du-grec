@@ -6,11 +6,12 @@ import {Lisseur} from './monde.js';
 import {manoir,train,theatre} from './mystere_lieux.js';
 import {Fantome,masque,gant,appareil,loupe,repere,css} from './mystere_vues.js';
 import {cerveaux} from './mystere_bots.js';
-const INTRO=6.5,DUREE=150,FIN=10.5,MANCHES=3,VIT=4.25,REVEIL=9,NOMS=['Biscotte','Pistache','Praline','Nougat','Réglisse','Gribouille','Zéphyrine','Barnabé','Capucine','Moustique','Clafoutis','Pirouette'];
+const INTRO=6.5,FIN=9,VIT=4.8,REVEIL=9,NOMS=['Biscotte','Pistache','Praline','Nougat','Réglisse','Gribouille','Zéphyrine','Barnabé','Capucine','Moustique','Clafoutis','Pirouette'];
 const ROLE=[{n:'INNOCENT',c:'#7fe08f',b:'Reste avec les autres, enquête et survis.'},{n:'DÉTECTIVE',c:'#6cc4ff',b:'Toi seul as l\'appareil à éclair. Démasque le bon !'},{n:'LE MASQUE',c:'#d08bff',b:'Change tout le monde en fantôme sans te faire voir.'}];
 const num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?borne(v,a,b):d,ent8=v=>Number.isInteger(v)&&v>=0&&v<8,r2=v=>Math.round(v*100)/100;
 
 export function cree(R){
+ const BOTS=R.bots!==false,opM=R.opt?R.opt.man:1,opD=R.opt?R.opt.dur:1,MANCHES=(Number.isInteger(opM)?borne(opM,0,2):1)+1,DUREE=[90,150][opD===0?0:1];
  css();const iTrain=+(R.opt&&R.opt.carte)===1;
  const M=new Moteur(R,iTrain?{haut:'#070d2a',horizon:'#31498c',bas:'#101a3a',etoiles:1,nuages:.22,soleil:[.42,1,.36],soleilC:'#c9d8ff',soleilI:1,brume:[26,135,'#26396f'],portee:13,bloom:.5,expo:1.12,env:.2}:{haut:'#081030',horizon:'#3a4f92',bas:'#121c3f',etoiles:1,nuages:.3,soleil:[.42,1,.34],soleilC:'#c9d8ff',soleilI:1,brume:[20,88,'#2b3f78'],portee:13,bloom:.5,expo:1.12,env:.2});
  M.ouie=26;M.hud.classList.add('mys');R.zone.classList.add('mysz');
@@ -20,8 +21,8 @@ export function cree(R){
 
  // ---------- Les 8 personnes et les rôles (tirés avec le hasard commun : pas besoin de les envoyer) ----------
  const rnd=R.rnd,mele=l=>{for(let i=l.length-1;i>0;i--){const j=rnd()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l};
- const hum=R.joueurs.slice(0,8),ents=[],noms=mele([...NOMS]),libres=mele(Object.keys(STYLE)).filter(h=>!hum.some(j=>j.h===h)),TEINTES=['#c2543f','#3f7fae','#4f9a57','#8f5fb8','#c98a2f','#3f8f8a','#b34f7f','#6a6f86'];
- for(let i=0;i<8;i++){const j=hum[i],a=rnd(),b=rnd();let h,coul=null;if(j)h=STYLE[j.h]?j.h:'resop';else if(libres.length)h=libres.pop();else{h=Object.keys(STYLE)[a*7|0]}if(ents.some(e=>e.h===h))coul=TEINTES[i];
+ const hum=R.joueurs.slice(0,8),ents=[],ent8=v=>Number.isInteger(v)&&v>=0&&v<ents.length,noms=mele([...NOMS]),libres=mele(Object.keys(STYLE)).filter(h=>!hum.some(j=>j.h===h)),TEINTES=['#c2543f','#3f7fae','#4f9a57','#8f5fb8','#c98a2f','#3f8f8a','#b34f7f','#6a6f86'];
+ for(let i=0;i<(BOTS?8:hum.length);i++){const j=hum[i],a=rnd(),b=rnd();let h,coul=null;if(j)h=STYLE[j.h]?j.h:'resop';else if(libres.length)h=libres.pop();else{h=Object.keys(STYLE)[a*7|0]}if(ents.some(e=>e.h===h))coul=TEINTES[i];
   ents.push({i,id:j?j.id:null,nom:j?String(j.n||'Joueur').slice(0,12):noms[i],h,k:j?(CHAPEAUX.includes(j.k)?j.k:''):b<.5?CHAPEAUX[1+(b*2*(CHAPEAUX.length-1)|0)]:'',coul,role:0,etat:0,vuEtat:0,p:new THREE.Vector3(),v:new THREE.Vector3(),r:.31,H:1.6,h0:0,a:0,ind:0,fl:0,pts:0,ptsM:0,deg:-1,degT:0,far:0,faites:new Set(),taches:[],elim:new Set(),cdG:0,cdJ:0,cdP:0,cdD:0,cdH:0,geste:0,leve:0,noirFait:false,lis:null,parti:false,prevu:0,vis:true,tvis:0,anc:new THREE.Vector3(),vit:0,bul:null})}
  const moi=R.spect?null:ents.find(e=>e.id===R.moi)||null;
  const PLAN=[];{const solo=!R.ligne,ch=solo?+(R.opt&&R.opt.role)||0:0,ordre=mele([0,1,2]),vm=new Set();for(let m=0;m<MANCHES;m++){const poids=e=>e.id?2.2:1,tire=(l)=>{let s=0;for(const e of l)s+=poids(e);let u=rnd()*s;for(const e of l){u-=poids(e);if(u<=0)return e.i}return l[l.length-1].i};let mq=tire(ents.filter(e=>!vm.has(e.i))),de=tire(ents.filter(e=>e.i!==mq));
@@ -30,7 +31,7 @@ export function cree(R){
 
  // ---------- État commun, tenu par celui qui dirige ----------
  const W={e:R.chef?1:0,q:0,m:0,f:0,t:INTRO,ap:[-1,0,0,0],ic:[],no:0,res:null};let dirige=false,sale=true,tPub=0,tFlux=0,entendu=0,tMaj=performance.now(),termine=false,fini=false,moments=[],serie=[],vieuxRes=null,tFin=0;
- const J={L,ents,W,t:0,parole:0,app:e=>e.deg>=0?e.deg:e.i,vit:e=>e.role===2?VIT*1.05:VIT,nbFantomes:()=>ents.filter(e=>e.etat===1).length,estBot:e=>!e.id||e.parti,aMoi:e=>e===moi||(!e.id||e.parti)&&dirige,
+ const J={L,ents,W,t:0,parole:0,app:e=>e.deg>=0?e.deg:e.i,vit:e=>e.role===2?VIT*1.05:VIT,nbFantomes:()=>ents.filter(e=>e.etat===1).length,estBot:e=>BOTS&&(!e.id||e.parti),aMoi:e=>e===moi||BOTS&&(!e.id||e.parti)&&dirige,
   arme:e=>e.role!==2&&e.etat===0&&(W.ap[0]===e.i||e.fl>0),pret:e=>W.f===1&&DUREE-W.t>REVEIL&&e.etat===0&&e.cdG<=0,dit,accuse,gant:lanceGant,jette,photo,passe,deguise,eteint,hante};
  const B=cerveaux(J),masqueur=()=>ents.find(e=>e.role===2);
 
@@ -107,11 +108,13 @@ export function cree(R){
  function ramasse(e,s){if(!L.indices[s])return;const q=L.indices[s];if(dirige)prendIndice(s);else{envoi('ix',{s:e.i,x:s});caches.set(s,J.t+4)}M.part.jet(q[0],(q[1]||0)+.6,q[2],{n:12,c:['#ffd21f','#8fe0ff','#fff'],v:2,g:2,t:.6,s:.09,lum:1.5});if(e===moi)M.son('jeton',.5);if(e.role===2){gagne(e,8,'indice effacé');return}e.ind++;gagne(e,30,'indice');if(e.ind>=5){e.ind-=5;if(e.fl<1&&W.ap[0]!==e.i){e.fl=1;if(e===moi){M.annonce('ÉCLAIR PRÊT !','Un seul essai : vise bien le Masque',2);M.son('cloche',.5,null,1.4)}}else gagne(e,60,'bonus')}sale=true}
  const caches=new Map(),repousse=[];function prendIndice(s){const i=W.ic.indexOf(s);if(i<0)return;W.ic.splice(i,1);repousse.push(5+Math.random()*4);sale=true}
  function semeIndices(){const l=L.indices.map((_,i)=>i).filter(i=>!W.ic.includes(i));if(l.length)W.ic.push(l[Math.random()*l.length|0]);sale=true}
- function finTache(e,t,faux){const q=L.taches[t];if(!q||e.faites.has(t)&&!faux)return;e.faites.add(t);M.part.jet(q.x,q.y+q.h,q.z,{n:16,c:['#ffd21f','#7fe08f','#fff'],v:2.4,g:3,t:.8,s:.1,lum:1.4});if(e===moi)M.son('caisse',.45);if(e.role===2){gagne(e,15,'bien joué la comédie');return}gagne(e,75,'corvée faite');const l=ents.filter(j=>j!==e&&j.role!==2&&!e.elim.has(j.i));if(l.length){const j=l[Math.random()*l.length|0];e.elim.add(j.i);if(e.ia)e.ia.sus[j.i]=0;if(e===moi)M.fil('Indice sûr : ce n\'est pas '+j.nom)}if(e===moi&&moi.taches.every(x=>moi.faites.has(x)))gagne(e,80,'toutes les corvées !');sale=true}
+ function finTache(e,t,faux){const q=L.taches[t];if(!q||e.faites.has(t)&&!faux)return;e.faites.add(t);M.part.jet(q.x,q.y+q.h,q.z,{n:16,c:['#ffd21f','#7fe08f','#fff'],v:2.4,g:3,t:.8,s:.1,lum:1.4});if(e===moi)M.son('caisse',.45);if(e.role===2){gagne(e,15,'bien joué la comédie');return}gagne(e,75,'corvée faite');const l=ents.filter(j=>j!==e&&j.role!==2&&!e.elim.has(j.i));if(l.length>(BOTS?0:1)){const j=l[Math.random()*l.length|0];e.elim.add(j.i);if(e.ia)e.ia.sus[j.i]=0;if(e===moi)M.fil('Indice sûr : ce n\'est pas '+j.nom)}if(e===moi&&moi.taches.every(x=>moi.faites.has(x)))gagne(e,80,'toutes les corvées !');sale=true}
 
  // ---------- Manches ----------
+ const suivant=(i,non)=>{for(let k=0;k<ents.length;k++){const e=ents[(i+k)%ents.length];if(!e.gone&&e.i!==non)return e.i}return i};
+ function roles(mq,de){for(const e of ents)e.role=e.i===mq?2:e.i===de?1:0;W.ro=[mq,de]}
  function demarre(m){W.m=m;W.no=0;W.res=null;moments=[];serie=[];caches.clear();repousse.length=0;tir=null;vol.visible=false;T.g.visible=false;M.hud.classList.remove('mys-ferme');if(H.final){H.final.remove();H.final=null}acte=0;
-  const P=PLAN[m];for(const e of ents){const d=L.departs[e.i];e.role=e.i===P.mq?2:e.i===P.de?1:0;e.etat=e.vuEtat=0;e.p.set(d[0],.02,d[1]);e.v.set(0,0,0);e.a=Math.atan2(-(d[0]-(iTrain?L.departs[0][0]+3:0)),-(d[1]-(iTrain?.4:1.9)));e.ind=0;e.fl=0;e.ptsM=0;e.deg=-1;e.degT=0;e.far=0;e.faites.clear();e.elim.clear();e.taches=P.ta[e.i];for(const k of['cdG','cdJ','cdP','cdD','cdH','geste','leve','prevu'])e[k]=0;e.cdD=12;e.noirFait=false;e.pas=null;e.peur=0;e.lis=null;e.ia=null;e.sol=true;if(e.vd){e.vd.detruit();e.vd=null}e.vue.groupe.rotation.set(0,e.a,0);e.vue.act=null;e.vue.fantome(1);if(e.bul){e.bul.el.remove();e.bul=null}}
+  const P={...PLAN[m]};if(!BOTS){P.mq=suivant(P.mq,-1);P.de=suivant(P.de,P.mq)}roles(P.mq,P.de);for(const e of ents){const d=L.departs[e.i];e.etat=e.vuEtat=0;e.p.set(d[0],.02,d[1]);e.v.set(0,0,0);e.a=Math.atan2(-(d[0]-(iTrain?L.departs[0][0]+3:0)),-(d[1]-(iTrain?.4:1.9)));e.ind=0;e.fl=0;e.ptsM=0;e.deg=-1;e.degT=0;e.far=0;e.faites.clear();e.elim.clear();e.taches=P.ta[e.i];for(const k of['cdG','cdJ','cdP','cdD','cdH','geste','leve','prevu'])e[k]=0;e.cdD=12;e.noirFait=false;e.pas=null;e.peur=0;e.lis=null;e.ia=null;e.sol=true;if(e.vd){e.vd.detruit();e.vd=null}e.vue.groupe.rotation.set(0,e.a,0);e.vue.act=null;e.vue.fantome(1);if(e.bul){e.bul.el.remove();e.bul=null}}
   if(moi){lac=moi.a;tan=-.14}if(dirige){W.ap=[P.de,0,0,0];W.ic=[];for(let i=0;i<10;i++)semeIndices()}else{W.ap=[P.de,0,0,0]}boutons();carteRole();sale=true;M.son('cloche',.5,null,.8)}
  function boutons(){const r=moi?moi.role:-1,f=moi&&moi.etat===1,s=(i,o,t)=>{const e=cmd.el[i];if(e){e.style.display=o?'':'none';if(t)e.textContent=t}};s('agir',!!moi,f?'BOUH':r===2?'GANT':'PHOTO');s('saut',moi&&!f);s('prendre',moi&&!f);s('lancer',r===2&&!f);s('deguise',r===2&&!f);s('noir',r===2&&!f&&!moi.noirFait);s('accuse',moi&&!f)}
  /** g : 0 la bande gagne, 1 le Masque gagne ; cause 0 démasqué, 1 temps, 2 tous fantômes */
@@ -119,17 +122,17 @@ export function cree(R){
  function entreFin(){const[g]=W.res;tir=null;vol.visible=false;if(carteR){carteR.remove();carteR=null}for(const e of ents)if(J.aMoi(e)){if(e.role===2){if(g===1)gagne(e,350,'victoire !')}else if(g===0){if(e.etat===0)gagne(e,200,'survivant !');else gagne(e,60,'victoire')}}acte=0;tFin=0;M.hud.classList.add('mys-ferme');M.son('neige',.5,null,.7);cmd.lacheSouris()}
  let acte=0;
  function suite(){if(W.m>=MANCHES-1){W.f=3;W.t=0;sale=true;finPartie();return}W.f=0;W.t=INTRO;demarre(W.m+1)}
- function finPartie(){if(fini)return;fini=true;if(!moi)return;const l=[...ents].sort((a,b)=>b.pts-a.pts),rg=l.findIndex(e=>e===moi)+1,sc=Math.round(borne(moi.pts,0,5000));R.mem.parties=(+R.mem.parties||0)+1;R.sauve();R.fin(sc,rg===1?'Tu gagnes la soirée, champion du mystère !':'Tu finis '+rg+'e sur 8. '+l[0].nom+' gagne la soirée.',{gagne:rg===1,bot:R.ligne?null:1})}
+ function finPartie(){if(fini)return;fini=true;if(!moi)return;const l=[...ents].sort((a,b)=>b.pts-a.pts),rg=l.findIndex(e=>e===moi)+1,sc=Math.round(borne(moi.pts,0,5000));R.mem.parties=(+R.mem.parties||0)+1;R.sauve();R.fin(sc,rg===1?'Tu gagnes la soirée, champion du mystère !':'Tu finis '+rg+'e sur '+ents.length+'. '+l[0].nom+' gagne la soirée.',{gagne:rg===1,bot:R.ligne?null:1})}
 
  // ---------- Réseau ----------
  const paquet=e=>[e.i,e.etat,e.ind,e.fl,Math.round(e.pts),e.deg,e.far];
- function publie(){W.q++;R.publie({mc:{e:W.e,q:W.q,m:W.m,f:W.f,t:r2(W.t),ap:W.ap,ic:W.ic,no:Math.round(W.no),r:W.res,b:ents.filter(J.estBot).map(paquet)}})}
+ function publie(){W.q++;R.publie({mc:{e:W.e,q:W.q,m:W.m,f:W.f,t:r2(W.t),ap:W.ap,ic:W.ic,no:Math.round(W.no),r:W.res,ro:W.ro,b:ents.filter(J.estBot).map(paquet)}})}
  function litEtat(e,l){if(!Array.isArray(l))return;const et=num(l[1],0,2)|0;if(et!==e.etat&&(et>e.etat||e.prevu<=0)){e.etat=et}e.ind=num(l[2],0,9)|0;e.fl=num(l[3],0,1)|0;e.pts=num(l[4],0,5000);e.deg=ent8(l[5])?l[5]:-1;e.far=num(l[6],0,9)|0}
  function valide(c){return c&&typeof c==='object'&&Number.isInteger(c.e)&&c.e>0&&c.e<1e5&&Number.isFinite(c.q)&&Number.isInteger(c.m)&&c.m>=0&&c.m<MANCHES&&Number.isInteger(c.f)&&c.f>=0&&c.f<4&&Number.isFinite(c.t)&&Array.isArray(c.ic)&&Array.isArray(c.ap)&&Array.isArray(c.b)}
  function meilleur(){let b=null;for(const j of hum){if(j.id===R.moi)continue;const c=R.etat(j.id).mc;if(valide(c)&&(!b||c.e>b.e||c.e===b.e&&c.q>b.q))b=c}return b}
- function adopte(c){if(c.m>W.m){demarre(c.m);W.f=0}if(c.m<W.m||c.m===W.m&&c.f<W.f)return;const ap=c.ap;W.ap=[ent8(ap[0])?ap[0]:-1,num(ap[1],-60,60),num(ap[2],-2,6),num(ap[3],-60,60)];W.ic=c.ic.filter(i=>Number.isInteger(i)&&L.indices[i]).slice(0,12);if(Math.abs(num(c.no,0,30)-W.no)>4)W.no=num(c.no,0,30);for(const l of c.b.slice(0,8))if(Array.isArray(l)&&ent8(l[0])&&ents[l[0]]!==moi&&J.estBot(ents[l[0]]))litEtat(ents[l[0]],l);
+ function adopte(c){if(c.m>W.m){demarre(c.m);W.f=0}if(c.m<W.m||c.m===W.m&&c.f<W.f)return;if(!BOTS&&Array.isArray(c.ro)&&ent8(c.ro[0])&&ent8(c.ro[1])&&c.ro[0]!==c.ro[1]&&c.ro.join()!==W.ro.join()){roles(c.ro[0],c.ro[1]);boutons();if(W.f===0)carteRole()}const ap=c.ap;W.ap=[ent8(ap[0])?ap[0]:-1,num(ap[1],-60,60),num(ap[2],-2,6),num(ap[3],-60,60)];W.ic=c.ic.filter(i=>Number.isInteger(i)&&L.indices[i]).slice(0,12);if(Math.abs(num(c.no,0,30)-W.no)>4)W.no=num(c.no,0,30);for(const l of c.b.slice(0,8))if(Array.isArray(l)&&ent8(l[0])&&ents[l[0]]!==moi&&J.estBot(ents[l[0]]))litEtat(ents[l[0]],l);
   const t=num(c.t,0,DUREE);if(c.f>W.f){W.f=c.f;W.t=t;if(c.f>=2){const r=c.r;W.res=Array.isArray(r)?[r[0]===1?1:0,num(r[1],0,2)|0,ent8(r[2])?r[2]:-1,String(r[3]||'').slice(0,110)]:[0,1,-1,''];if(c.f===2)entreFin();else finPartie()}}else if(Math.abs(t-W.t)>.7&&W.f<3)W.t=t}
- let vuQ='';function synchro(dt){if(!R.ligne){if(!dirige)prend();return}for(const e of ents)if(e.id&&e!==moi)e.parti=!R.present(e.id)||!!R.etat(e.id).parti;
+ let vuQ='';function synchro(dt){if(!R.ligne){if(!dirige)prend();return}for(const e of ents)if(e.id&&e!==moi){e.parti=!R.present(e.id)||!!R.etat(e.id).parti;if(!BOTS){e.abs=e.parti?(e.abs||0)+dt:0;const g=e.abs>5||!!R.etat(e.id).parti;if(g&&!e.gone)M.fil(e.nom+' est parti');e.gone=g;if(g&&e.etat===0){e.etat=e.vuEtat=e.role===2?2:1;e.deg=-1;if(dirige&&W.ap[0]===e.i)tombe(e);if(dirige&&e.role===2)note(70,e.nom+' s\'est enfui de la soirée !');sale=true}}}
   const c=meilleur();if(dirige){if(c&&c.e>W.e){if(R.chef){adopte(c);W.e=c.e+1;sale=true}else{dirige=false;R.publie({mc:null})}}}else{if(c){const k=c.e+'/'+c.q;if(k!==vuQ){vuQ=k;entendu=0;if(c.e>=W.e){W.e=c.e;adopte(c)}}}entendu+=dt;const rg=hum.filter(j=>j.id===R.moi||!ents.find(e=>e.id===j.id)?.parti).findIndex(j=>j.id===R.moi);if(moi&&(R.chef||entendu>7+rg*2.5))prend()}
   for(const e of ents)if(e.id&&e!==moi&&!e.parti){const l=R.etat(e.id).mv;if(Array.isArray(l)&&l[0]===W.m)litEtat(e,l)}}
  /** prendre la direction (début de partie, ou départ du chef) : on repart du dernier état connu */
@@ -211,6 +214,7 @@ export function cree(R){
   if(e.vuEtat!==e.etat){const av=e.vuEtat;e.vuEtat=e.etat;if(av===0&&W.f<2){if(e.etat===1)fumee(e);else{M.part.jet(e.p.x,e.p.y+1.2,e.p.z,{n:40,c:['#d08bff','#ffd21f','#ff8ad8'],v:4,t:1.1,s:.12,lum:1.5});secoue(.2)}if(e.etat===1&&moi&&e!==moi&&moi.etat===1)M.fil(e.nom+' est un fantôme aussi')}if(e===moi)boutons()}
   // déguisement
   const dg=e.deg>=0&&e.etat===0&&!scene?e.deg:-1;if(dg!==(e.vdi??-1)){e.vdi=dg;if(e.vd){e.vd.detruit();e.vd=null}if(dg>=0){const c=ents[dg];e.vd=new Perso({h:c.h,k:c.k,couleur:c.coul||undefined,n:e===moi?null:c.nom});M.scene.add(e.vd.groupe)}if(e.vis!==false)M.part.jet(e.p.x,e.p.y+.9,e.p.z,{n:18,c:['#b45cff','#fff'],v:2,g:-.5,t:.6,s:.2})}
+  if(e.gone&&!scene){e.vue.groupe.visible=e.fan.groupe.visible=false;if(e.vd)e.vd.groupe.visible=false;return}
   const v=vueDe(e),fant=(e.etat===1||e.prevu>0)&&!scene;if(e.vd)e.vue.groupe.visible=false;
   if(scene){e.fan.groupe.visible=false;return}
   e.tvis-=dt;if(e.tvis<=0){e.tvis=.1+Math.random()*.05;const o=visible(e);if(o)e.tcache=0;e.vis=o||(e.tcache=(e.tcache||0)+1)<3}
@@ -262,7 +266,7 @@ export function cree(R){
 
  // ---------- Départ ----------
  if(!R.ligne||R.chef){W.e=1;dirige=true}demarre(0);maj0();function maj0(){for(const e of ents)e.anc.copy(e.p)}
- return{maj,dessine,recoit,pairs(){},parti(id){const e=ents.find(x=>x.id===id);if(e&&e!==moi){e.parti=true;M.fil(e.nom+' est parti, un bot le remplace')}},pause(o){cmd.active(!o)},debut(){},
+ return{maj,dessine,recoit,pairs(){},parti(id){const e=ents.find(x=>x.id===id);if(e&&e!==moi){e.parti=true;if(BOTS)M.fil(e.nom+' est parti, un robot le remplace');else e.abs=9}},pause(o){cmd.active(!o)},debut(){},
   message(id,t){const e=ents.find(x=>x.id===id);if(!e)return;if(W.f===1&&e.etat===1&&moi&&moi.etat===0&&e!==moi)return false;if(e!==moi)dit(e,String(t).slice(0,80),1)},
   stop(){termine=true;cmd.detruit();for(const e of ents){e.vue.detruit();if(e.vd)e.vd.detruit();e.fan.detruit()}for(const o of[outil.gant,outil.app,outil.fl,maskV,maskT])o.traverse(q=>q.geometry&&q.geometry.dispose());R.zone.classList.remove('mys-tactile','mysz');M.detruit()},
   // pour les essais

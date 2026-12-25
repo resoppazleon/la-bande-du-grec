@@ -9,13 +9,14 @@ import {ARMES,ORDRE,GADGETS,CAMPS,armeSimple,armeMain,bras} from './sniper_armes
 import {terrain,creeBot} from './sniper_bot.js';
 import {ecran} from './sniper_ecran.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),nb=(v,a,b)=>typeof v==='number'&&isFinite(v)?borne(v,a,b):null,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
-const COMPTE=1,JEU=2,FIN=3,DUREE=300,RETOUR=2.4,MAXT=10;
+const COMPTE=1,JEU=2,FIN=3,RETOUR=2.4,MAXT=10;
 const BOTS=['Biscotte','Pastèque','Moustache','Tartine','Gribouille','Cornichon','Chaussette','Raclette','Bigoudi','Patapouf','Noisette','Pistache'];
 const ROUGE='#ff4a3a';
 export function cree(R){
+ const BOTS=R.bots!==false,opD=R.opt&&Number.isInteger(R.opt.dur)?borne(R.opt.dur,0,2):1,DUREE=[120,180,300][opD];
  const mode=borne((R.opt&&R.opt.mode)??1,0,1)|0,equipes=mode===1,ci=borne((R.opt&&R.opt.carte)|0,0,2),cible0=!!R.opt&&+R.opt.niv===4,niv=cible0?0:borne((R.opt&&R.opt.niv)??1,0,3)|0,voulu=[2,4,6,8][borne((R.opt&&R.opt.nb)??2,0,3)|0],doux=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const M=new Moteur(R,{...CIELS[ci],champ:72,loin:620,ombresFixes:true});M.champLibre=true;M.ouie=60;M.prox=0;if(window.Bruit&&Bruit.armes)Bruit.armes();const m=new Monde(),carte=construis(ci,M,m),S=M.scene,cam=M.cam;cam.rotation.order='YXZ';S.add(cam);const vC=V();M.cache=p=>!m.voit(cam.position,vC.set(p.x,p.y+1.1,p.z));
- const jeton=Math.floor(R.rnd()*1e6)+1,ligne=R.ligne,spect=!!R.spect,HU=R.joueurs.slice(0,8),im=spect?-1:HU.findIndex(j=>j.id===R.moi),solo=HU.length<2&&!spect;
+ const jeton=Math.floor(R.rnd()*1e6)+1,ligne=R.ligne,spect=!!R.spect,HU=R.joueurs.slice(0,8),im=spect?-1:HU.findIndex(j=>j.id===R.moi),solo=HU.length<2&&!spect;M.anti=35;
  const DO=a=>doux?a*.25:a,T=terrain(m,carte.departs[0]);
  // Mise à l'échelle du score par niveau des robots
  /* robots d'entraînement : ils bougent mais ne tirent pas, et la partie ne rapporte rien */
@@ -28,7 +29,7 @@ export function cree(R){
  const delai=()=>HU.length>4?.15:HU.length>2?.11:.09;
  /** crée tout le monde. eq : équipe de chaque place (les humains d'abord, puis les robots) */
  function compose(eq){
-  const n=eq.length,ids=Object.keys(STYLE);BUT=equipes?[0,0,12,0,24,0,32,0,40,0,50][n]||20:n<=2?12:n<=4?16:20;
+  const n=eq.length,ids=Object.keys(STYLE);BUT=Math.max(5,Math.round((equipes?[0,0,12,12,24,24,32,32,40,40,50][n]||20:n<=2?12:n<=4?16:20)*[.45,.65,1][opD]));
   J=eq.map((e,i)=>{const o=HU[i],h=o?STYLE[o.h]?o.h:'resop':ids[(jeton+i*3)%ids.length];const j={n:i,e,id:o?o.id:'',bot:!o,nom:o?String(o.n||'Pote').slice(0,14):BOTS[(jeton+i)%BOTS.length],heros:h,k:o?o.k||'':['','bonnet','casquette','casque','cornes'][(jeton+i*7)%5],p:V(),v:V(),r:.34,h:1.72,sol:true,a:0,i:0,vie:100,vivant:false,arme:1,pref:1,mun:ARMES.map(a=>a.char),cd:[0,0,0],acc:0,vise:0,disp:.02,tT:0,rech:0,ruee:0,rd:V(),gl:0,glT:0,cours:0,pas:0,prot:0,tM:0,tC:9,bru:0,serie:0,multi:0,tMu:9,vit:0,monteV:0,vue:0,drap:0,st:{tirs:0,touches:0,tetes:0,best:0},dT:0,dM:-9};return j});
   D=J.map(()=>J.map(()=>0));K=J.map(()=>0);moi=im>=0?J[im]:null;suivi=J[0];
   for(const j of J){j.adv=J.filter(e=>e!==j&&!ami(e,j));const p=j.perso=new Perso({h:j.heros,k:j.k,n:null});p.groupe.traverse(q=>{q.castShadow=false});S.add(p.groupe);j.armes3=ARMES.map((_,i)=>{const w=armeSimple(i,coul(j)),g=w.g;g.scale.setScalar([1.05,.92,.84,1][i]);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(-1,0,0),V(0,0,1),V(0,1,0)));g.position.set(.03,-.02,.03);g.visible=i===1;p.mainD.add(g);return w});
@@ -100,17 +101,17 @@ export function cree(R){
  function choisit(n){if(ma.p||choixOk||spect)return;if(choixE!==n){choixE=n;M.son('touche',.4);publie()}}
  function pret(){if(ma.p||choixOk||spect)return;choixOk=true;M.son('grelots',.45);publie()}
  /** le chef forme les équipes : le choix de chacun est respecté, les robots complètent */
- function forme(){const h=HU.map((j,i)=>{const o=j.id===R.moi?{e:choixE}:etatDe(j.id);return o&&(o.e===0||o.e===1)?o.e:i%2});if(!equipes){while(h.length<Math.max(2,voulu))h.push(0);return h.map(()=>0)}const c=k=>h.filter(x=>x===k).length;for(let k=0;k<2;k++)while(c(k)>MAXT/2)h[h.lastIndexOf(k)]=1-k;const n=borne(Math.max(voulu,2*Math.max(c(0),c(1))),2,MAXT);while(h.length<n)h.push(c(0)<=c(1)?0:1);return h}
+ function forme(){const h=HU.map((j,i)=>{const o=j.id===R.moi?{e:choixE}:etatDe(j.id);return o&&(o.e===0||o.e===1)?o.e:i%2});if(!equipes){while(BOTS&&h.length<Math.max(2,voulu))h.push(0);return h.map(()=>0)}const c=k=>h.filter(x=>x===k).length;if(!BOTS){/* sans robots : les équipes choisies par les joueurs, même 3 contre 1, mais jamais une équipe vide */for(let k=0;k<2;k++)if(!c(k)&&h.length>1)for(let i=h.length-1,q=h.length>>1;q>0;i--,q--)h[i]=k;return h}for(let k=0;k<2;k++)while(c(k)>MAXT/2)h[h.lastIndexOf(k)]=1-k;const n=borne(Math.max(voulu,2*Math.max(c(0),c(1))),2,MAXT);while(h.length<n)h.push(c(0)<=c(1)?0:1);return h}
  function litMatch(o){if(!o||typeof o!=='object'||o.j!==jeton||R.chef)return;const p=nb(o.p,1,3),tt=nb(o.t,0,DUREE);if(p===null)return;if(!J.length){if(!Array.isArray(o.e)||o.e.length<2||o.e.length>MAXT||o.e.length<HU.length||!o.e.every(x=>x===0||x===1))return;compose(o.e)}if((p|0)>ma.p)entre(p|0,Number.isInteger(o.g)&&o.g<J.length?o.g:-1,tt);else if((p|0)===ma.p&&tt!==null&&Math.abs(tt-ma.t)>.7)ma.t=tt}
  function litEtats(){for(const h of HU){if(h.id===R.moi)continue;const o=etatDe(h.id);if(!o||!o.d||typeof o.d!=='object'||!J.length)continue;let c=false;for(const j of J){if(mien(j)&&!j.bot||j.id!==h.id&&!j.bot)continue;const r=o.d[j.n];if(!Array.isArray(r)||r.length!==J.length)continue;for(let k=0;k<r.length;k++)if(Number.isInteger(r[k])&&r[k]>D[j.n][k]&&r[k]<500){D[j.n][k]=r[k];c=true}}if(c)majScores()}}
  const autorise=(n,de)=>{const j=Number.isInteger(n)?J[n]:null;return j&&!mien(j)&&(j.id===de||j.bot)?j:null};
  function recoit(ty,d,de){if(!d||typeof d!=='object'||!HU.some(j=>j.id===de)||de===R.moi)return;
   if(ty==='ph'){litMatch(d);return}if(!J.length||d.j!==jeton)return;
-  if(ty==='f'){if(!Array.isArray(d.l)||d.l.length>MAXT)return;for(const q of d.l){if(!Array.isArray(q)||q.length!==8)continue;const j=autorise(q[0],de);if(!j||!j.lis)continue;const x=nb(q[1],-LX-1,LX+1),y=nb(q[2],-3,12),z=nb(q[3],-LZ-1,LZ+1),a=nb(q[4],-1e4,1e4),i=nb(q[5],-1.5,1.5),s=nb(q[6],0,255),w=nb(q[7],0,3);if([x,y,z,a,i,s,w].includes(null))continue;const viv=!!(s&16);if(viv&&!j.vivant&&t-j.dM>1.1){j.vivant=true;j.vie=100;j.lis.l=[];j.perso.act=null;j.p.set(x,y,z)}else if(!viv&&j.vivant&&ma.p===JEU){if((j.dv=(j.dv||0)+1)>4){j.vivant=false;j.dM=t}}else j.dv=0;j.lis.pousse({x,y,z,a,i});j.drap=s|0;j.arme=w|0}return}
+  if(ty==='f'){if(!Array.isArray(d.l)||d.l.length>MAXT)return;for(const q of d.l){if(!Array.isArray(q)||q.length!==8)continue;const j=autorise(q[0],de);if(!j||!j.lis)continue;const x=nb(q[1],-LX-1,LX+1),y=nb(q[2],-3,12),z=nb(q[3],-LZ-1,LZ+1),a=nb(q[4],-1e4,1e4),i=nb(q[5],-1.5,1.5),s=nb(q[6],0,255),w=nb(q[7],0,3);if([x,y,z,a,i,s,w].includes(null))continue;const viv=!!(s&16);if(viv&&!j.vivant&&t-j.dM>1.1){j.vivant=true;j.absent=false;j.vie=100;j.lis.l=[];j.perso.act=null;j.p.set(x,y,z)}else if(!viv&&j.vivant&&ma.p===JEU){if((j.dv=(j.dv||0)+1)>4){j.vivant=false;j.dM=t}}else j.dv=0;j.lis.pousse({x,y,z,a,i});j.drap=s|0;j.arme=w|0}return}
   if(ty==='tir'){if(!Array.isArray(d.l)||d.l.length>30)return;const vu={};for(const q of d.l){if(!Array.isArray(q)||q.length!==8)continue;const j=autorise(q[0],de);if(!j)continue;const w=nb(q[1],0,3),x=nb(q[2],-400,400),y=nb(q[3],-400,400),z=nb(q[4],-400,400);if([w,x,y,z].includes(null))continue;const h=[0,1,2,3].includes(q[7])?q[7]:0,v=h&&Number.isInteger(q[6])?J[q[6]]:null,r=vu[q[0]]||0;vu[q[0]]=r+1;aJouer.push({t:r*.08,j,w:w|0,b:V(x,y,z),f:q[5]|0,h,v});if(v&&mien(v)&&v!==j&&!ami(v,j))blesse(v,h,j,w|0,0)}return}
   if(ty==='mort'){const v=autorise(d.v,de);if(!v||!Number.isInteger(d.k)||!J[d.k])return;const c=nb(d.c,0,500);if(c!==null&&c>D[v.n][d.k]){D[v.n][d.k]=c|0;tombe(v,d.k===v.n?null:J[d.k],d.t===1,borne(d.w|0,0,3),nb(d.d,0,99)||0);majScores()}return}
   if(ty==='gad'){const j=autorise(d.n,de),g=d.k|0,x=nb(d.x,-LX,LX),y=nb(d.y,-1,8),z=nb(d.z,-LZ,LZ);if(!j||[x,y,z].includes(null)||t-(j.dG||-9)<.15)return;j.dG=t;const p=V(x,y,z);if(g===0)mur(p,d.a===1);else if(g===1)lance(j,p);else effetRuee(j);return}}
- function parti(id){const j=J.find(j=>j.id===id);if(!j||j===moi||fini)return;j.id='';j.bot=true;j.nom='Robot '+j.nom.slice(0,9);if(j.etq)j.etq.visible=false;E.medaille('UN ROBOT REMPLACE '+j.nom.slice(6).toUpperCase(),'p');adopte()}
+ function parti(id){const j=J.find(j=>j.id===id);if(!j||j===moi||fini)return;if(!BOTS){if(j.absent)return;j.absent=true;j.vivant=false;j.vie=0;j.dM=t;if(j.etq)j.etq.visible=false;E.medaille(j.nom.toUpperCase()+' EST PARTI','p');return}j.id='';j.bot=true;j.nom='Robot '+j.nom.slice(0,9);if(j.etq)j.etq.visible=false;E.medaille('UN ROBOT REMPLACE '+j.nom.slice(6).toUpperCase(),'p');adopte()}
  /** le chef du salon fait jouer les robots ; s'il part, le suivant les reprend */
  function adopte(){for(const j of J){if(!j.bot)continue;if(R.chef&&!j.cer){j.lis=null;j.cer=creeBot(j,niv,T,m,IA);if(j.vivant)j.cer.nait();else j.tM=Math.min(j.tM||1.5,1.5)}else if(!R.chef&&j.cer){j.cer=null;j.lis=new Lisseur(delai()+.05)}}}
  const IA={oeil,brume:(a,b)=>dansBrume(a,b),ennemis:j=>j.adv};
@@ -126,7 +127,7 @@ export function cree(R){
   if(p===COMPTE){E.equipes(null);meneur=-2;M.annonce(equipes?'MATCH PAR ÉQUIPES':'CHACUN POUR SOI',NOMS[ci]+' : premier à '+BUT+' éliminations',2.1);if(!spect&&cmd.source==='clavier'&&!cmd.verrouille){cmd.refus=false;cmd.prendSouris()}cmd.invite(true)}
   if(p===JEU){M.annonce('C\'EST PARTI !','',.8);M.son('gros',.4);M.son('cloche',.5,null,1.3);if(moi)E.rappel(9)}
   if(p===FIN)finMatch();if(R.chef&&ligne)R.evt('ph',etatMatch());publie()}
- function verdict(){if(!R.chef||ma.p!==JEU)return;if(equipes){const a=totE(0),b=totE(1);if(ma.t<=0||a>=BUT||b>=BUT)entre(FIN,a===b?-1:a>b?0:1)}else{const l=rang();if(ma.t<=0||K[l[0].n]>=BUT)entre(FIN,l[1]&&K[l[0].n]===K[l[1].n]&&mortsDe(l[0].n)===mortsDe(l[1].n)?-1:l[0].n)}}
+ function verdict(){if(!R.chef||ma.p!==JEU)return;if(!BOTS){const l=J.filter(j=>!j.absent);if(l.length<2||equipes&&l.every(j=>j.e===l[0].e)){entre(FIN,l.length?equipes?l[0].e:l[0].n:-1);return}}if(equipes){const a=totE(0),b=totE(1);if(ma.t<=0||a>=BUT||b>=BUT)entre(FIN,a===b?-1:a>b?0:1)}else{const l=rang();if(ma.t<=0||K[l[0].n]>=BUT)entre(FIN,l[1]&&K[l[0].n]===K[l[1].n]&&mortsDe(l[0].n)===mortsDe(l[1].n)?-1:l[0].n)}}
  const podium=[];
  function finMatch(){if(fini)return;fini=true;const g=ma.g,l=rang();gagne=!!moi&&g>=0&&(equipes?g===moi.e:g===moi.n);cmd.lacheSouris();cmd.invite(false);E.mort(null);podium.push(...(equipes&&g>=0?l.filter(j=>j.e===g):l).slice(0,3));if(!equipes&&g>=0&&podium[0].n!==g){const w=J[g];podium.splice(0,3,w,...l.filter(j=>j!==w).slice(0,2))}
   for(const j of J){j.v.set(0,0,0);j.acc=j.vise=j.vit=j.cours=0;if(j.lis)j.lis.l=[];j.vivant=true;j.perso.act=null}podium.forEach((j,i)=>{j.p.set([0,-1.7,1.7][i],0,[26,25.5,25.5][i]);place2(j);j.a=j.vue=Math.PI+[0,-.35,.35][i]});
@@ -252,7 +253,7 @@ export function cree(R){
  // ---------- Boucle ----------
  let fluxT=0,pubT=0,brT=0,litT=0,radT=0,quiT=0,vuNom='',vuAmi=false,annonce1=false;
  function maj(dt){const n=performance.now()/1000,dr2=ligne?borne(n-horl,0,20):dt;horl=n;t+=dt;
-  if(ligne&&(litT-=dr2)<=0){litT=.25;if(!R.chef)for(const h of HU)litMatch((R.etat(h.id)||{}).ar);if(J.length)litEtats();adopte();for(const j of J)if(j.id&&j!==moi){const q=R.etat(j.id);if(q&&q.parti)parti(j.id)}}
+  if(ligne&&(litT-=dr2)<=0){litT=.25;if(!R.chef)for(const h of HU)litMatch((R.etat(h.id)||{}).ar);if(J.length)litEtats();adopte();for(const j of J)if(j.id&&j!==moi){const q=R.etat(j.id);if(q&&q.parti)parti(j.id)}verdict()}
   if(!ma.p){attente+=dr2;if(solo){compose(forme());adopte();entre(COMPTE,-1)}
    else{if(!annonce1){annonce1=true;publie();if(!equipes||spect)M.annonce('EN ATTENTE','Les joueurs arrivent',30,'#fff')}const o=HU.map((j,i)=>j.id===R.moi?{n:j.n,e:choixE,ok:choixOk}:{n:j.n,e:(etatDe(j.id)||{e:i%2}).e,ok:!!(etatDe(j.id)||{}).ok});if(equipes&&!spect)E.equipes(o,choixE,Math.max(0,Math.ceil(15-attente)),choixOk);if(attente>15&&!choixOk)pret();
     if(R.chef&&(attente>1&&HU.every(j=>j.id===R.moi?choixOk||spect:!R.present(j.id)&&attente>5||(etatDe(j.id)||{}).ok)||attente>19)){compose(forme());adopte();entre(COMPTE,-1)}}
