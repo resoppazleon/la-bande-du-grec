@@ -14,9 +14,9 @@ export class Fab{
  get M(){return this.pile[this.pile.length-1]}
  dans(x,y,z,ry,f){this.pile.push(this.M.clone().multiply(new THREE.Matrix4().compose(V.set(x,y,z),Q.setFromEuler(E.set(0,ry,0)),S.set(1,1,1))));f();this.pile.pop();return this}
  met(k,g,c,x,y,z,o={}){const m=new THREE.Matrix4().compose(V.set(x,y,z),Q.setFromEuler(E.set(o.rx||0,o.ry||0,o.rz||0,o.ord||'XYZ')),o.s?S.set(...o.s):S.set(1,1,1)),q=(o.k||k)+(o.ombre===false?'~':''),col=new THREE.Color(c||'#fff');if(o.f)col.multiplyScalar(o.f);if(!this.l.has(q))this.l.set(q,[]);this.l.get(q).push({g,c:col,m:this.M.clone().multiply(m),loc:o.u?m:null,u:o.u,uv:o.uv,tourne:o.tourne});return this}
- b(w,h,d,c,x=0,y=0,z=0,o={}){const a=o.a||0;return this.met('mat',G('b'+[w,h,d,a],()=>a?new RoundedBoxGeometry(w,h,d,1,Math.min(a,w/2.01,h/2.01,d/2.01)):new THREE.BoxGeometry(w,h,d)),c,x,y+h/2,z,o)}
+ b(w,h,d,c,x=0,y=0,z=0,o={}){const a=o.a||0;return this.met('mat',G('b'+[w,h,d,a],()=>a>=(mobile()?.05:.012)?new RoundedBoxGeometry(w,h,d,1,Math.min(a,w/2.01,h/2.01,d/2.01)):new THREE.BoxGeometry(w,h,d)),c,x,y+h/2,z,o)}
  cy(r1,r2,h,c,x=0,y=0,z=0,o={}){const n=o.n||12;return this.met('mat',G('c'+[r1,r2,h,n],()=>new THREE.CylinderGeometry(r1,r2,h,n)),c,x,y+h/2,z,o)}
- sp(r,c,x=0,y=0,z=0,o={}){const n=o.n||12;return this.met('mat',G('s'+[r,n],()=>new THREE.SphereGeometry(r,n,Math.max(5,n*.7|0))),c,x,y,z,o)}
+ sp(r,c,x=0,y=0,z=0,o={}){const n=mobile()?Math.max(6,(o.n||12)*.7|0):o.n||12;return this.met('mat',G('s'+[r,n],()=>new THREE.SphereGeometry(r,n,Math.max(5,n*.7|0))),c,x,y,z,o)}
  co(r,h,c,x=0,y=0,z=0,o={}){return this.cy(0,r,h,c,x,y,z,o)}
  to(r,t,c,x=0,y=0,z=0,o={}){return this.met('mat',G('t'+[r,t,o.arc||0,o.n||18],()=>new THREE.TorusGeometry(r,t,6,o.n||18,o.arc||6.2832)),c,x,y,z,o)}
  /** boîte texturée, motif à l'échelle du monde : u mètres par motif */

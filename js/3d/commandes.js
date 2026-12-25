@@ -17,6 +17,7 @@ export class Commandes{
   on(this.cv,'pointerdown',e=>{if(!this.actif)return;const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();if(e.pointerType==='touch'){this.change('tactile');this.doigt(e);return}this.change('clavier');if(o.verrou&&!this.verrouille){this.prendSouris();if(document.pointerLockElement===undefined)return;this.sou.add(e.button);this.prem=true;return}this.sou.add(e.button);for(const b of this.B)if(b.souris===e.button)this.tap.add(b.id)});
   on(window,'pointerup',e=>{this.sou.delete(e.button);this.leve(e)});on(window,'pointercancel',e=>this.leve(e));
   on(window,'pointermove',e=>{if(e.pointerType==='touch'){this.bouge(e);return}if(!this.actif)return;const r=this.cv.getBoundingClientRect();this.sx=(e.clientX-r.left)/r.width*2-1;this.sy=-((e.clientY-r.top)/r.height*2-1);if(o.regard&&(this.verrouille||!o.verrou&&this.sou.size||this.refus&&this.sou.size)){this.dx+=borne(e.movementX||0,-180,180);this.dy+=borne(e.movementY||0,-180,180)}});
+  on(window,'bdg_sens',()=>{this.sens=(o.sens||1)*(+localStorage.getItem('bdg_sens')||1)});
   on(document,'pointerlockchange',()=>{const v=this.verrouille;this.sou.clear();this.invite(!v);if(this.surVerrou)this.surVerrou(v)});on(document,'pointerlockerror',()=>{this.refus=true;this.invite(false)});
   on(this.cv,'wheel',e=>{e.preventDefault();this.molette=(this.molette||0)+Math.sign(e.deltaY)},{passive:false});
   this.tac=document.createElement('div');this.tac.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:3';zone.append(this.tac);

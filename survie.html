@@ -93,7 +93,7 @@ button:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
 <div id="niveau" class="ecran voile"><h2>NIVEAU SUPÉRIEUR</h2><div id="cartes"></div></div>
 <div id="pause" class="ecran voile"><h2>PAUSE</h2><p>Bouger : flèches, ZQSD ou WASD. Sur téléphone, glisse le doigt n'importe où.<br>Attaque ultime : barre espace ou le gros bouton. Les autres attaques partent toutes seules.</p><button class="btn" id="reprendre">REPRENDRE</button><button class="btn b2" id="quitter">Changer de héros</button></div>
 <div id="fin" class="ecran voile"><h2></h2><p id="bilan"></p><button class="btn" id="rejouer">REJOUER</button><button class="btn b2" id="infini">Continuer sans fin</button><button class="btn b2" id="copier">Copier mon score</button><button class="btn b2" id="autre">Changer de héros</button></div>
-<script src="js/rendu.js?11"></script>
+<script src="js/rendu.js?12"></script>
 <script>
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(+r||0,Math.abs(w)/2,Math.abs(h)/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 {

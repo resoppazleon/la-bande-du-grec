@@ -1,5 +1,5 @@
 // Cache-Cache Géant : tous les objets du décor que l'on peut copier (formes et couleurs fabriquées par le code).
-import {THREE,RoundedBoxGeometry,mergeGeometries,borne} from './moteur.js';
+import {THREE,RoundedBoxGeometry,mergeGeometries,borne,mobile} from './moteur.js';
 
 let L=[]; // morceaux de l'objet en cours de fabrication
 const E3=new THREE.Euler(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S3=new THREE.Vector3(),M4=new THREE.Matrix4(),COL=new THREE.Color();
@@ -8,7 +8,7 @@ function met(g0,c,x,y,z,o={}){const g=g0.index?g0.toNonIndexed():g0.clone();for(
  g.applyMatrix4(M4.compose(V.set(x,y,z),Q.setFromEuler(E3.set(o.rx||0,o.ry||0,o.rz||0)),S3.set(o.sx||1,o.sy||1,o.sz||1)));
  const lum=c[0]==='!';COL.set(lum?c.slice(1):c);const n=g.attributes.position.count,a=new Float32Array(n*3),k=lum?2:0;for(let i=0;i<n;i++)a.set([COL.r+k,COL.g+k,COL.b+k],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));L.push(g);g0.dispose()}
 // Boîte (y = bas), r = arrondi
-const b=(w,h,d,c,x=0,y=0,z=0,o={})=>met(o.r?new RoundedBoxGeometry(w,h,d,1,Math.min(o.r,w/2.01,h/2.01,d/2.01)):new THREE.BoxGeometry(w,h,d),c,x,y+h/2,z,o);
+const b=(w,h,d,c,x=0,y=0,z=0,o={})=>met(o.r>=(mobile()?.05:.012)?new RoundedBoxGeometry(w,h,d,1,Math.min(o.r,w/2.01,h/2.01,d/2.01)):new THREE.BoxGeometry(w,h,d),c,x,y+h/2,z,o);
 // Cylindre (rayon haut, rayon bas), y = bas
 const c=(r1,r2,h,k,x=0,y=0,z=0,o={})=>met(new THREE.CylinderGeometry(r1,r2,h,o.n||12),k,x,y+h/2,z,o);
 // Boule et anneau, y = centre

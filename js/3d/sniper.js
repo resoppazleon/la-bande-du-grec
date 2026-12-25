@@ -13,12 +13,13 @@ const COMPTE=1,JEU=2,FIN=3,DUREE=300,RETOUR=2.4,MAXT=10;
 const BOTS=['Biscotte','Pastèque','Moustache','Tartine','Gribouille','Cornichon','Chaussette','Raclette','Bigoudi','Patapouf','Noisette','Pistache'];
 const ROUGE='#ff4a3a';
 export function cree(R){
- const mode=borne((R.opt&&R.opt.mode)??1,0,1)|0,equipes=mode===1,ci=borne((R.opt&&R.opt.carte)|0,0,2),niv=borne((R.opt&&R.opt.niv)??1,0,3)|0,voulu=[2,4,6,8][borne((R.opt&&R.opt.nb)??2,0,3)|0],doux=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const mode=borne((R.opt&&R.opt.mode)??1,0,1)|0,equipes=mode===1,ci=borne((R.opt&&R.opt.carte)|0,0,2),cible0=!!R.opt&&+R.opt.niv===4,niv=cible0?0:borne((R.opt&&R.opt.niv)??1,0,3)|0,voulu=[2,4,6,8][borne((R.opt&&R.opt.nb)??2,0,3)|0],doux=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const M=new Moteur(R,{...CIELS[ci],champ:72,loin:620,ombresFixes:true});M.champLibre=true;M.ouie=60;M.prox=0;if(window.Bruit&&Bruit.armes)Bruit.armes();const m=new Monde(),carte=construis(ci,M,m),S=M.scene,cam=M.cam;cam.rotation.order='YXZ';S.add(cam);const vC=V();M.cache=p=>!m.voit(cam.position,vC.set(p.x,p.y+1.1,p.z));
  const jeton=Math.floor(R.rnd()*1e6)+1,ligne=R.ligne,spect=!!R.spect,HU=R.joueurs.slice(0,8),im=spect?-1:HU.findIndex(j=>j.id===R.moi),solo=HU.length<2&&!spect;
  const DO=a=>doux?a*.25:a,T=terrain(m,carte.departs[0]);
  // Mise à l'échelle du score par niveau des robots
- const MUL=ligne?1.4:[.6,1,1.5,2][niv],FORCE=[.42,.6,.82,1][niv];
+ /* robots d'entraînement : ils bougent mais ne tirent pas, et la partie ne rapporte rien */
+ const MUL=cible0?0:ligne?1.4:[.6,1,1.5,2][niv],FORCE=[.42,.6,.82,1][niv];
 
  // ---------- Joueurs ----------
  let J=[],moi=null,suivi=null,D=[],K=[],BUT=20; // D[victime][tueur] : nombre d'éliminations. Chaque machine ne fait que monter ces nombres : tout le monde finit d'accord.
@@ -134,7 +135,7 @@ export function cree(R){
   scoreFin=points(gagne);const p=l.indexOf(moi)+1;phraseFin=equipes?(g<0?'Égalité, ':gagne?'Ton équipe gagne ':'Ton équipe perd ')+x+' à '+y+', avec '+K[moi.n]+' élimination'+(K[moi.n]>1?'s':'')+' pour toi.':gagne?'Tu gagnes avec '+K[moi.n]+' éliminations !':'Tu finis '+(p===1?'premier ex æquo':p+'e sur '+J.length)+' avec '+K[moi.n]+' élimination'+(K[moi.n]>1?'s':'')+'.';
   E.fin(tit,gagne?'#ffd21f':g<0?'#ffffff':'#ff8a5a',lignes(),equipes,scoreFin);M.son(gagne?'victoire':'cloche',.6)}
  const place2=j=>{for(let y=3.5;y>=0;y-=.05)if(!m.libre(j.p.x,y,j.p.z,.3,1.7)){j.p.y=y+.05;break}j.p.y=Math.max(0,m.sol(j.p.x,j.p.y+.1,j.p.z,.2))};
- function termine(){if(rendu||!moi||!fini)return;rendu=true;R.fin(scoreFin,phraseFin,{gagne,bot:solo?niv:null})}
+ function termine(){if(rendu||!moi||!fini)return;rendu=true;R.fin(scoreFin,cible0?'Entraînement terminé : '+moi.st.tetes+' tête'+(moi.st.tetes>1?'s':'')+' sur '+moi.st.touches+' tirs réussis.':phraseFin,{gagne:cible0?null:gagne,bot:solo?niv:null})}
 
  // ---------- Dégâts ----------
  /** seule la machine qui possède la victime appelle cette fonction. z : 1 corps, 2 tête, 3 jambes */
@@ -146,7 +147,7 @@ export function cree(R){
   const cl=q=>moi&&q===moi?'#ffd21f':equipes?CAMPS[q.e].c:'#ffffff';E.elim(par?par.nom:'',j.nom,arme,tete,par===moi&&!!moi||j===moi,par?cl(par):'',cl(j));
   if(par){par.serie++;par.multi=par.tMu<4.5?par.multi+1:1;par.tMu=0;
    if(par===moi){bonus+=(par.multi>1?par.multi*20:0)+(dist>30?30:0);E.touche(2);E.medaille(tete?'EN PLEINE TÊTE ! +130':'ÉLIMINATION +100',tete?'t':'');if(par.multi>1){E.medaille(MULTI[Math.min(5,par.multi)],'g');M.son('grelots',.4)}if(par.serie===5||par.serie===10||par.serie===15){E.medaille('SÉRIE DE '+par.serie+' !','g');M.son('victoire',.3)}if(j===dernier){E.medaille('VENGEANCE','p');dernier=null}if(dist>30)E.medaille('TIR LOINTAIN : '+Math.round(dist)+' M','p');if(j.serieF>=5)E.medaille('TU ARRÊTES SA SÉRIE','p');M.son(tete?'tete':'chair',1,null,tete?.82:.7);M.son('cloche',tete?.3:.2,null,tete?1.6:1.3);cmd.vibre(120,.7)}}
-  if(j===moi){mortT=.001;tueur=par;dernier=par;visTog=accTog=couTog=false;M.secousse=DO(.22);if(par)E.mort({img:par.heros,n:par.nom,s:(tete?'En pleine tête, ':'')+'avec '+ARMES[arme].nom+(dist>1?', à '+Math.round(dist)+' m':'')})}}
+  if(j===moi){mortT=.001;tueur=par;dernier=par;visTog=accTog=couTog=false;M.secousse=DO(.22);if(par)E.mort({img:par.heros,n:par.nom,s:(tete?'En pleine tête, ':'')+'avec '+ARMES[arme].nom+(dist>1?', à '+Math.round(dist)+' m':'')+(par.pris>0&&par.vivant?'. Tu lui avais enlevé '+Math.min(99,par.pris):'')});for(const e of J)e.pris=0}j.pris=0}
 
  // ---------- Tir ----------
  /** Zones de touche : elles suivent les os du personnage tel qu'il est affiché (tête, chapeau, buste, bras, jambes), donc aussi quand il court, se penche ou glisse. */
@@ -161,7 +162,7 @@ export function cree(R){
  function tire(j){const A=ARMES[j.arme],lo=j===moi;if(j.tT>0||j.rech>0||j.ruee>0||j.cours>.5)return;if(j.mun[j.arme]<=0){if(lo&&!(j.vid>t)){M.son('vide',.7);j.vid=t+.3}recharge(j);return}if(lo)tirB=0;
   j.mun[j.arme]--;j.tT=A.cad;j.prot=0;j.bru=1.6;j.st.tirs++;oeil(j,o1);if(lo){o1.y+=balY;avant(j.a+balA,j.i+balI,d1)}else avant(j.a,j.i,d1);dr.set(Math.cos(j.a),0,-Math.sin(j.a));du.crossVectors(dr,d1);const a=Math.random()*6.283,r=Math.sqrt(Math.random())*j.disp;d1.addScaledVector(dr,Math.cos(a)*r).addScaledVector(du,Math.sin(a)*r).normalize();
   const w=m.rayon(o1,d1,220);let v=null,b=null;for(const e of j.adv){if(!e.vivant)continue;const q=vise(o1,d1,e,lo&&cmd.source!=='clavier'?.06:lo?.02:0);if(q&&(!b||q.d<b.d)){b=q;v=e}}let h=0,fin,nf=0;if(b&&(!w||b.d<w.d)){h=b.z;fin=o1.clone().addScaledVector(d1,b.d)}else{v=null;if(w){fin=w.p.clone();nf=faceDe(w.n)}else fin=o1.clone().addScaledVector(d1,140)}
-  if(h){j.st.touches++;if(h===2)j.st.tetes++;j.st.best=Math.max(j.st.best,b.d);if(lo&&ma.p===JEU){const x=h===2?A.tete:h===3?A.jambes:A.corps,pr=v.prot>0;E.touche(h===2?1:0);E.chiffre(fin,pr?'PROTÉGÉ':h===2?'TÊTE '+x:String(x),pr?'#9fd8ff':h===2?'#ffd21f':'#ffffff',h===2);M.son(h===2?'tete':'chair',h===2?.95:.6,null,.96+Math.random()*.08)}}
+  if(h){j.st.touches++;if(h===2)j.st.tetes++;j.st.best=Math.max(j.st.best,b.d);if(lo&&ma.p===JEU){const x=h===2?A.tete:h===3?A.jambes:A.corps,pr=v.prot>0;if(!pr)v.pris=(v.pris||0)+x;E.touche(h===2?1:0);E.chiffre(fin,pr?'PROTÉGÉ':h===2?'TÊTE '+x:String(x),pr?'#9fd8ff':h===2?'#ffd21f':'#ffffff',h===2);M.son(h===2?'tete':'chair',h===2?.95:.6,null,.96+Math.random()*.08)}}
   j.perso.joue('tire',.16);j.disp=Math.min(.12,j.disp+A.recul*.55);
   if(lo){recu=1;cul=j.arme===2?1:.45;j.i=borne(j.i+A.recul*(j.vise>.5?.8:1),-1.45,1.45);j.a+=(Math.random()-.5)*A.recul*.6;M.secousse=DO(A.recul*1.1);cmd.vibre(j.arme===2?90:30,.4)}else if(j.bot)j.i+=A.recul*.6;
   if(ligne){fileT.push([j.n,j.arme,r2(fin.x),r2(fin.y),r2(fin.z),nf,v?v.n:-1,h]);if(lo&&!A.auto)videTirs()}
@@ -262,7 +263,7 @@ export function cree(R){
   for(const j of J){j.tMu+=dt;j.bru=Math.max(0,j.bru-dt);if(fini)continue;
    if(mien(j)&&!j.vivant){j.tM-=dt;if(j.tM<=0&&ma.p===JEU)nait(j)}
    if(j===moi){if(!moi.vivant)simule(moi,{x:0,y:0},dt,false)}
-   else if(j.cer){const c=j.cer.pense(dt);if(j.vivant&&ma.p===JEU){j.a=c.a;j.i=c.i}simule(j,c,dt,ma.p===JEU)}
+   else if(j.cer){const c=j.cer.pense(dt);if(cible0){c.tir=0;c.g=-1}if(j.vivant&&ma.p===JEU){j.a=c.a;j.i=c.i}simule(j,c,dt,ma.p===JEU)}
    else if(j.lis)distant(j,dt)}
   // objets
   for(let i=0;i<aJouer.length;i++){const q=aJouer[i];q.t-=dt;if(q.t>0)continue;aJouer.splice(i--,1);if(fini)continue;q.j.arme=q.w;effetTir(q.j,q.b,q.h?0:q.f,q.h,q.v);if(!q.h){const d=V().subVectors(q.b,oeil(q.j,pA)).normalize(),r=m.rayon(V().copy(q.b).addScaledVector(d,-.3),d,.8);if(r&&r.b.pan)frappeMur(r.b,ARMES[q.w].corps,q.b)}}
